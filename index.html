@@ -407,13 +407,13 @@ a{color:var(--gold2)}
 <script>
 (function () {
   'use strict';
-  var GOAL = 2000000, START = Date.UTC(2026, 10, 22), DAYS = 31,
+  var GOAL = 2000000, START = Date.UTC(2026, 11, 2), DAYS = 21,
     // Fallback only. The countdown normally reads open rows in the Tasks sheet whose Task starts with "Launch"
     // and whose Due is a date (YYYY-MM-DD). A time in the task name such as "7pm" or "7:30pm" sets the hour.
     LAUNCHES = [
-      ['Confidence webinar: Wed 2 Dec, 7pm', new Date('2026-12-02T19:00:00+01:00')],
-      ["Lead Singer's Mastery Blueprint: Thu 3 Dec", new Date('2026-12-03T00:00:00+01:00')],
-      ['Execute-to-Profit: Sun 6 Dec', new Date('2026-12-06T00:00:00+01:00')]
+      ['Confidence webinar: Wed 9 Dec, 7pm', new Date('2026-12-09T19:00:00+01:00')],
+      ["Lead Singer's Mastery Blueprint: Thu 10 Dec", new Date('2026-12-10T00:00:00+01:00')],
+      ['Execute-to-Profit: Sun 13 Dec', new Date('2026-12-13T00:00:00+01:00')]
     ];
   var store = {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -825,7 +825,7 @@ a{color:var(--gold2)}
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('width', '100%'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Money earned against the pace line');
     function add(tag, at) { var e = document.createElementNS(ns, tag); for (var k in at) e.setAttribute(k, at[k]); svg.appendChild(e); return e; }
     [0, .5, 1].forEach(function (f) { var v = maxY * f; add('line', {x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: '#3a3224'}); var t = add('text', {x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end'}); t.textContent = short(v); });
-    [0, 10, 20, 30].forEach(function (i) { var t = add('text', {x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === 30 ? 'end' : 'middle'}); t.textContent = new Date(START + i * 864e5).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'}); });
+    [0, Math.round((DAYS - 1) / 2), DAYS - 1].forEach(function (i) { var t = add('text', {x: x(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === DAYS - 1 ? 'end' : 'middle'}); t.textContent = new Date(START + i * 864e5).toLocaleDateString('en-GB', {day: 'numeric', month: 'short', timeZone: 'UTC'}); });
     add('path', {d: rows.map(function (r, i) { return (i ? 'L' : 'M') + x(i) + ',' + y(r.pace); }).join(''), fill: 'none', stroke: '#b3a88f', 'stroke-width': 1.5, 'stroke-dasharray': '5 4'});
     var done = rows.map(function (r, i) { return {i: i, v: r.earned}; }).filter(function (r) { return r.v !== null; });
     if (done.length) {
