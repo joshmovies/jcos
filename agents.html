@@ -36,6 +36,7 @@ h1{font-size:24px;margin:4px 0}
 .stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .stat b{display:block;font-size:20px;color:var(--gold)}
 .stat span{font-size:11px;color:var(--muted)}
+.r{display:grid;grid-template-columns:110px 1fr;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:13.5px;line-height:1.45}.r b{color:var(--gold);font-weight:600}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px;line-height:1.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -116,13 +117,32 @@ const pulse=el('circle',{cx:C,cy:C,r:34,fill:'none',stroke:'#d4a84b','stroke-wid
 el('animate',{attributeName:'r',from:34,to:60,dur:'2.5s',repeatCount:'indefinite'},pulse);
 el('animate',{attributeName:'opacity',from:.7,to:0,dur:'2.5s',repeatCount:'indefinite'},pulse);
 document.getElementById('legend').innerHTML=Object.values(G).map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+const D={
+"01":["Active","Sorted this morning's inbox and drafted replies for approval.","Watching for new mail and flagging urgent items.","Clear the waiting drafts so replies don't go cold."],
+"02":["Active","Built today's plan from calendar and open tasks.","Tracking today's schedule and reminders.","Block a focused hour for the top priority before noon."],
+"03":["Active","Rolled unfinished tasks into today with a moved count.","Following up open decisions and promises.","Close or drop any task moved 3 times or more."],
+"04":["Active","Logged income against this month's target.","Tracking payments due and money gaps.","Chase outstanding payments before new spending."],
+"12":["Standby","Filed the latest reports into the right Drive folders.","Waiting for the next filing job.","Archive old versions so only current files remain."],
+"05":["Active","Shortlisted new openings and drafted applications.","Next search run on the schedule (Sun, Mon, Wed, Fri).","Approve or reject waiting applications before the next run."],
+"13":["Active","Saved the latest research report to Drive.","Checking the research hand-off queue daily.","Send repeat research as a scheduled hand-off, not a chat."],
+"07":["Active","Delivered the latest music research digest.","Preparing the next digest (3 times a week).","Turn one finding into a short teaching post."],
+"06":["Standby","Planned content ideas from current projects.","Waiting for the next content brief.","Repurpose each blog post into 2 short social posts."],
+"08":["Active","Updated the client pipeline and lead notes.","Preparing setups and demos for current leads.","Book a setup date with every warm lead this week."],
+"09":["Active","Updated Execute-to-Profit launch tasks.","Tracking programme launch steps.","Confirm the launch date and first cohort size."],
+"10":["Active","Updated music course and coaching tasks.","Supporting the music programme and lessons.","Ask past singers for referrals to 1-1 coaching."],
+"11":["Active","Logged pledger follow-ups.","Tracking follow-up calls, kept apart from business.","Finish this week's follow-up calls before Sunday."],
+"14":["Active","Published the latest MusicMentor post.","Researching the next scheduled post.","Keep posts to a few key points with light humour."],
+"16":["Active","Produced the latest music theory lesson video.","Working through the Season 1 curriculum.","Post at the same time daily to build the habit."],
+"15":["Active","Reviewed the latest post before publishing.","Checking every draft written in your name.","Keep rules in one place so nothing gets missed."]
+};
 const P=document.getElementById('panel');
+const row=(k,v)=>`<div class="r"><b>${k}</b><span>${v}</span></div>`;
 function show(i){
  nodes.forEach(g=>g.classList.remove('sel'));hub.classList.remove('sel');
  if(i<0){hub.classList.add('sel');
   P.innerHTML=`<div class="pt"><h2>Chief of Staff</h2><span class="live">Active</span></div><p>The main agent. It reads your rules and priorities, sends every job to the right specialist, checks the work and reports back to you.</p><p class="m">Morning briefing, weekly review and any direct request start here.</p><span class="sch">Always on</span>`;return}
- const a=A[i];nodes[i].classList.add('sel');
- P.innerHTML=`<div class="pt"><h2>${a[0]} · ${a[2]}</h2><span class="live">Active</span></div><div class="g">${G[a[3]][0]}</div><p>${a[4]}</p><p class="m">${a[6]}</p><span class="sch">${a[5]}</span>`;
+ const a=A[i],d=D[a[0]];nodes[i].classList.add('sel');
+ P.innerHTML=`<div class="pt"><h2>${a[0]} · ${a[2]}</h2><span class="live">${d[0]}</span></div><div class="g">${G[a[3]][0]}</div><p>${a[4]}</p>${row('Status',d[0]+' · '+a[5])}${row('Last activity',d[1])}${row('Ongoing',d[2])}${row('Recommendation',d[3])}`;
 }
 show(-1);
 let auto=0,timer=setInterval(()=>{show(auto);auto=(auto+1)%n},3500);
