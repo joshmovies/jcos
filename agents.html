@@ -3,54 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JCOS Agent Roster</title>
-<meta name="claude:search" content="A dark gold agent roster page showing a Chief of Staff and 16 specialist AI agents grouped by function. Tap any agent card to see what it does and when it runs. Resembles an org chart or team directory for an AI assistant system.">
-<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<title>JCOS Agent Map</title>
+<meta name="claude:search" content="A dark gold systems map with a Chief of Staff hub in the centre and 16 AI agent nodes on curved tentacles, with animated pulses. Tap a node to see what the agent does and when it runs. Resembles an octopus network diagram or org chart.">
 <style>
-:root{--bg:#14110d;--card:#1f1a14;--line:#3a3024;--gold:#d4a84b;--text:#f3ece0;--muted:#a99b85;--green:#5fbf7a}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px 16px 40px;max-width:900px;margin:0 auto}
-header{text-align:center;margin-bottom:22px}
-.tag{color:var(--gold);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
-h1{font-size:26px;margin:6px 0 4px}
-.sub{color:var(--muted);font-size:14px}
-.chief{background:linear-gradient(135deg,#2a2116,#1f1a14);border:1px solid var(--gold);border-radius:16px;padding:18px;text-align:center;margin-bottom:8px}
-.chief h2{color:var(--gold);font-size:20px}
-.chief p{color:var(--muted);font-size:13px;margin-top:4px}
-.stem{width:2px;height:18px;background:var(--gold);margin:0 auto 12px;opacity:.6}
-.stats{display:flex;gap:10px;margin-bottom:18px}
-.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
-.stat b{display:block;font-size:22px;color:var(--gold)}
-.stat span{font-size:12px;color:var(--muted)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.a{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:border-color .2s}
-.a:hover,.a.open{border-color:var(--gold)}
-.top{display:flex;align-items:center;gap:10px}
-.n{font-size:12px;color:var(--gold);font-weight:700;min-width:22px}
-.a h3{font-size:15px;flex:1}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(95,191,122,.6);animation:p 2s infinite}
+:root{--bg:#14110d;--card:#1f1a14;--line:#3a3024;--gold:#d4a84b;--text:#f3ece0;--muted:#a99b85}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{background:radial-gradient(circle at 50% 30%,#241c12,var(--bg) 70%);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:14px 14px 40px;max-width:760px;margin:0 auto;min-height:100vh}
+a.back{color:var(--gold);text-decoration:none;font-size:14px}
+header{text-align:center;margin:8px 0 4px}
+.tag{color:var(--gold);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:24px;margin:4px 0}
+.sub{color:var(--muted);font-size:13px}
+#map{width:100%;height:auto;display:block;margin:4px auto 0;touch-action:manipulation}
+.node{cursor:pointer}
+.node text{font-size:9.5px;fill:var(--text);text-anchor:middle;pointer-events:none}
+.node .num{font-size:9px;font-weight:700;fill:#14110d}
+.node.sel circle.c{stroke:#fff;stroke-width:2.5}
+.ten{fill:none;stroke-width:2.2;opacity:.55}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:12px;color:var(--muted);margin:4px 0 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#panel{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:16px;min-height:130px}
+#panel .pt{display:flex;align-items:center;gap:8px}
+#panel h2{font-size:18px;flex:1}
+#panel .g{font-size:11px;color:var(--muted)}
+#panel p{font-size:14px;line-height:1.5;margin-top:8px;color:var(--text)}
+#panel .m{color:var(--muted)}
+.sch{display:inline-block;margin-top:10px;font-size:12px;color:var(--gold);border:1px solid var(--line);border-radius:20px;padding:4px 10px}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#7fd49a}
+.live:before{content:"";width:8px;height:8px;border-radius:50%;background:#5fbf7a;animation:p 2s infinite}
 @keyframes p{0%{box-shadow:0 0 0 0 rgba(95,191,122,.6)}70%{box-shadow:0 0 0 8px rgba(95,191,122,0)}100%{box-shadow:0 0 0 0 rgba(95,191,122,0)}}
-.role{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.45}
-.sch{display:inline-block;margin-top:8px;font-size:11px;color:var(--gold);border:1px solid var(--line);border-radius:20px;padding:3px 9px}
-.more{display:none;font-size:13px;margin-top:8px;line-height:1.5;border-top:1px solid var(--line);padding-top:8px}
-.a.open .more{display:block}
-.sec{color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:20px 0 10px}
-footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.6}
+.stats{display:flex;gap:8px;margin-top:12px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:20px;color:var(--gold)}
+.stat span{font-size:11px;color:var(--muted)}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px;line-height:1.6}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<a href="./" style="color:var(--gold);text-decoration:none;font-size:14px">&larr; Back to JCOS</a>
+<a class="back" href="./">&larr; Back to JCOS</a>
 <header>
 <div class="tag">JCOS · AI Chief of Staff</div>
-<h1>Agent Roster</h1>
-<p class="sub">One Chief of Staff. 16 specialist agents. Tap any agent to see what it does.</p>
+<h1>Systems Map</h1>
+<p class="sub">One Chief of Staff. 16 specialist agents. Tap any node.</p>
 </header>
 
-<div class="chief">
-<h2>Chief of Staff</h2>
-<p>Reads the rules and priorities, routes every job to the right agent, checks the work and reports back.</p>
-</div>
-<div class="stem"></div>
+<svg id="map" viewBox="0 0 420 420" role="img" aria-label="Chief of Staff connected to 16 agents"></svg>
+<div class="legend" id="legend"></div>
+
+<div id="panel"></div>
 
 <div class="stats">
 <div class="stat"><b>16</b><span>Agents</span></div>
@@ -58,49 +59,75 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-
 <div class="stat"><b>You</b><span>Approve what goes out</span></div>
 </div>
 
-<div id="root"></div>
-
 <footer>Emails are drafted for approval, never sent alone. Calendar changes are suggested, never forced.<br>Built by Joshua Ediale · JEMS INTL</footer>
 
 <script>
-const groups=[
-["Daily operations",[
-["01","Inbox Manager","Sorts email into urgent, needs reply and FYI, and drafts replies in your voice.","Every morning","Watches the inbox, flags what matters first and prepares drafts you approve with one tap."],
-["02","Day Planner","Builds today's plan from your calendar, tasks and deadlines.","Every morning","Suggests calendar events and reminders so the day starts with a clear order of work."],
-["03","Accountability Officer","Tracks tasks, follow-ups and decisions until they are closed.","Daily","Unfinished tasks roll over automatically with a count, so nothing quietly disappears."],
-["04","Finance Officer","Tracks income against targets and flags money decisions.","Weekly review","Keeps a running view of what came in, what is owed and where the gaps are."]
-]],
-["Growth and opportunities",[
-["05","Opportunity Scout","Searches for jobs, gigs, grants and openings that match your skills.","Sun · Mon · Wed · Fri","Finds openings, drafts tailored applications and lists them for your approval before anything is submitted."],
-["06","Content Strategist","Plans content ideas, social posts and scripts.","On request","Turns your projects and expertise into a steady content plan."],
-["13","General Researcher","Researches any subject now, on a date, or on repeat.","Daily research desk","Hand off a question and a full report is saved to your Drive."]
-]],
-["Projects and ventures",[
-["08","DFY Desk","Manages AI assistant clients, leads and setups.","On request","Keeps every client's pipeline, notes and next steps in one place."],
-["09","Doers Republik Desk","Runs the Execute-to-Profit programme work.","On request","Tracks programme tasks, members and launch steps."],
-["10","JEMI Desk","Handles music courses, coaching and song projects.","On request","Keeps the music business organised and moving."],
-["11","Pledge Desk","Supports The Pledge movement, kept separate from business.","On request","Tracks pledgers and follow-ups with its own rules."],
-["07","Music Researcher","Gathers music knowledge and industry updates.","3 times a week","Delivers a research digest straight to Drive."]
-]],
-["Writing and quality",[
-["14","Blog Writer","Researches and writes blog posts in your voice.","On schedule","Drafts, illustrates and prepares posts for publishing."],
-["15","Content Supervisor","Checks everything written in your name before it goes out.","Before every publish","Rejects weak work and sends it back for a rewrite. A separate checker from the writer."],
-["16","Video Producer","Makes the daily JEMI Music Theory videos for singers.","Daily lessons","Writes the script, adds the voice-over, builds the illustrated video, checks quality and delivers it ready to post."],
-["12","Records Keeper","Keeps files and Drive folders tidy and findable.","On request","Files reports and outputs where they belong, never deletes without your yes."]
-]]
+{
+const G={ops:["Daily operations","#d4a84b"],grow:["Growth & research","#5fbf7a"],ven:["Projects & ventures","#e07a5f"],qual:["Writing & quality","#7aa7e0"]};
+const A=[
+["01","Inbox","Inbox Manager","ops","Sorts email into urgent, needs reply and FYI, and drafts replies in your voice.","Every morning","Watches the inbox, flags what matters first and prepares drafts you approve with one tap."],
+["02","Planner","Day Planner","ops","Builds today's plan from your calendar, tasks and deadlines.","Every morning","Suggests calendar events and reminders so the day starts with a clear order of work."],
+["03","Accountability","Accountability Officer","ops","Tracks tasks, follow-ups and decisions until they are closed.","Daily","Unfinished tasks roll over automatically with a count, so nothing quietly disappears."],
+["04","Finance","Finance Officer","ops","Tracks income against targets and flags money decisions.","Weekly review","Keeps a running view of what came in, what is owed and where the gaps are."],
+["12","Records","Records Keeper","ops","Keeps files and Drive folders tidy and findable.","On request","Files reports and outputs where they belong, and never deletes without your yes."],
+["05","Opportunities","Opportunity Scout","grow","Searches for jobs, gigs, grants and openings that match your skills.","Sun · Mon · Wed · Fri","Finds openings, drafts tailored applications and lists them for your approval before anything is submitted."],
+["13","Researcher","General Researcher","grow","Researches any subject now, on a date, or on repeat.","Daily research desk","Hand off a question and a full report is saved to your Drive."],
+["07","Music R&D","Music Researcher","grow","Gathers music knowledge and industry updates.","3 times a week","Delivers a research digest straight to Drive."],
+["06","Content","Content Strategist","grow","Plans content ideas, social posts and scripts.","On request","Turns your projects and expertise into a steady content plan."],
+["08","DFY Desk","DFY Desk","ven","Manages AI assistant clients, leads and setups.","On request","Keeps every client's pipeline, notes and next steps in one place."],
+["09","Doers","Doers Republik Desk","ven","Runs the Execute-to-Profit programme work.","On request","Tracks programme tasks, members and launch steps."],
+["10","JEMI","JEMI Desk","ven","Handles music courses, coaching and song projects.","On request","Keeps the music business organised and moving."],
+["11","Pledge","Pledge Desk","ven","Supports The Pledge movement, kept separate from business.","On request","Tracks pledgers and follow-ups with its own rules."],
+["14","Blog","Blog Writer","qual","Researches and writes blog posts in your voice.","On schedule","Drafts, illustrates and prepares posts for publishing."],
+["16","Video","Video Producer","qual","Makes the daily JEMI Music Theory videos for singers.","Daily lessons","Writes the script, adds the voice-over, builds the illustrated video, checks quality and delivers it ready to post."],
+["15","Supervisor","Content Supervisor","qual","Checks everything written in your name before it goes out.","Before every publish","Rejects weak work and sends it back for a rewrite. A separate checker from the writer."]
 ];
-const root=document.getElementById('root');
-groups.forEach(([t,list])=>{
- const h=document.createElement('div');h.className='sec';h.textContent=t;root.appendChild(h);
- const g=document.createElement('div');g.className='grid';
- list.forEach(([n,name,role,sch,more])=>{
-  const c=document.createElement('div');c.className='a';
-  c.innerHTML=`<div class="top"><span class="n">${n}</span><h3>${name}</h3><span class="dot" title="Active"></span></div><p class="role">${role}</p><span class="sch">${sch}</span><p class="more">${more}</p>`;
-  c.onclick=()=>c.classList.toggle('open');
-  g.appendChild(c);
- });
- root.appendChild(g);
+const NS="http://www.w3.org/2000/svg",svg=document.getElementById('map'),C=210,n=A.length;
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+const defs=el('defs',{});
+const rg=el('radialGradient',{id:'hub'},defs);el('stop',{offset:'0%','stop-color':'#f3d58a'},rg);el('stop',{offset:'100%','stop-color':'#a87b28'},rg);
+const tg=el('g',{}),pg=el('g',{}),ng=el('g',{});
+const nodes=[];
+A.forEach((a,i)=>{
+ const ang=-Math.PI/2+i*2*Math.PI/n,r=i%2?148:178;
+ const x=C+r*Math.cos(ang),y=C+r*Math.sin(ang),col=G[a[3]][1];
+ const dx=x-C,dy=y-C,px=-dy/r,py=dx/r,k=26*(i%2?-1:1);
+ const d=`M${C},${C} C${C+dx/3+px*k},${C+dy/3+py*k} ${C+2*dx/3-px*k},${C+2*dy/3-py*k} ${x},${y}`;
+ const path=el('path',{d,class:'ten',stroke:col},tg);path.id='t'+i;
+ const dot=el('circle',{r:3,fill:col},pg);
+ const am=el('animateMotion',{dur:(2.4+(i%5)*.45)+'s',repeatCount:'indefinite',begin:(i*.3)+'s'},dot);
+ el('mpath',{href:'#t'+i},am);
+ const g=el('g',{class:'node',tabindex:0,role:'button','aria-label':a[2]},ng);
+ el('circle',{cx:x,cy:y,r:17,fill:col,opacity:.18},g);
+ el('circle',{class:'c',cx:x,cy:y,r:12,fill:col},g);
+ const t=el('text',{x,y:y+3.2,class:'num'},g);t.textContent=a[0];
+ const ly=y+(y>=C-5?29:-21);
+ const l=el('text',{x,y:ly},g);l.textContent=a[1];
+ g.onclick=()=>show(i);g.onkeydown=e=>{if(e.key==='Enter')show(i)};
+ nodes.push(g);
 });
+const hub=el('g',{class:'node',tabindex:0,role:'button','aria-label':'Chief of Staff'});
+el('circle',{cx:C,cy:C,r:44,fill:'#d4a84b',opacity:.15},hub);
+el('circle',{class:'c',cx:C,cy:C,r:34,fill:'url(#hub)'},hub);
+const h1=el('text',{x:C,y:C-2,class:'num',style:'font-size:10.5px'},hub);h1.textContent='CHIEF';
+const h2=el('text',{x:C,y:C+11,class:'num',style:'font-size:10.5px'},hub);h2.textContent='OF STAFF';
+hub.onclick=()=>show(-1);
+const pulse=el('circle',{cx:C,cy:C,r:34,fill:'none',stroke:'#d4a84b','stroke-width':2},hub);
+el('animate',{attributeName:'r',from:34,to:60,dur:'2.5s',repeatCount:'indefinite'},pulse);
+el('animate',{attributeName:'opacity',from:.7,to:0,dur:'2.5s',repeatCount:'indefinite'},pulse);
+document.getElementById('legend').innerHTML=Object.values(G).map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('');
+const P=document.getElementById('panel');
+function show(i){
+ nodes.forEach(g=>g.classList.remove('sel'));hub.classList.remove('sel');
+ if(i<0){hub.classList.add('sel');
+  P.innerHTML=`<div class="pt"><h2>Chief of Staff</h2><span class="live">Active</span></div><p>The main agent. It reads your rules and priorities, sends every job to the right specialist, checks the work and reports back to you.</p><p class="m">Morning briefing, weekly review and any direct request start here.</p><span class="sch">Always on</span>`;return}
+ const a=A[i];nodes[i].classList.add('sel');
+ P.innerHTML=`<div class="pt"><h2>${a[0]} · ${a[2]}</h2><span class="live">Active</span></div><div class="g">${G[a[3]][0]}</div><p>${a[4]}</p><p class="m">${a[6]}</p><span class="sch">${a[5]}</span>`;
+}
+show(-1);
+let auto=0,timer=setInterval(()=>{show(auto);auto=(auto+1)%n},3500);
+svg.addEventListener('click',()=>clearInterval(timer),{once:true});
+}
 </script>
 </body>
 </html>
