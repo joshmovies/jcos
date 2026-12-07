@@ -42,7 +42,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px;line-
 </style>
 </head>
 <body>
-<a class="back" href="./">&larr; Back to JCOS</a>
+<a class="back" id="back" href="./">&larr; Back to JCOS</a>
 <header>
 <div class="tag">JCOS · AI Chief of Staff</div>
 <h1>Systems Map</h1>
@@ -64,6 +64,7 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px;line-
 
 <script>
 {
+if(window.self!==window.top){const b=document.getElementById('back');if(b)b.remove()}
 const G={ops:["Daily operations","#d4a84b"],grow:["Growth & research","#5fbf7a"],ven:["Projects & ventures","#e07a5f"],qual:["Writing & quality","#7aa7e0"]};
 const A=[
 ["01","Inbox","Inbox Manager","ops","Sorts email into urgent, needs reply and FYI, and drafts replies in your voice.","Every morning","Watches the inbox, flags what matters first and prepares drafts you approve with one tap."],
