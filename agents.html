@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JCOS Agent Roster</title>
+<meta name="claude:search" content="A dark gold agent roster page showing a Chief of Staff and 16 specialist AI agents grouped by function. Tap any agent card to see what it does and when it runs. Resembles an org chart or team directory for an AI assistant system.">
+<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}</style>
+<style>
+:root{--bg:#14110d;--card:#1f1a14;--line:#3a3024;--gold:#d4a84b;--text:#f3ece0;--muted:#a99b85;--green:#5fbf7a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:20px 16px 40px;max-width:900px;margin:0 auto}
+header{text-align:center;margin-bottom:22px}
+.tag{color:var(--gold);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
+h1{font-size:26px;margin:6px 0 4px}
+.sub{color:var(--muted);font-size:14px}
+.chief{background:linear-gradient(135deg,#2a2116,#1f1a14);border:1px solid var(--gold);border-radius:16px;padding:18px;text-align:center;margin-bottom:8px}
+.chief h2{color:var(--gold);font-size:20px}
+.chief p{color:var(--muted);font-size:13px;margin-top:4px}
+.stem{width:2px;height:18px;background:var(--gold);margin:0 auto 12px;opacity:.6}
+.stats{display:flex;gap:10px;margin-bottom:18px}
+.stat{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:22px;color:var(--gold)}
+.stat span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.a{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;cursor:pointer;transition:border-color .2s}
+.a:hover,.a.open{border-color:var(--gold)}
+.top{display:flex;align-items:center;gap:10px}
+.n{font-size:12px;color:var(--gold);font-weight:700;min-width:22px}
+.a h3{font-size:15px;flex:1}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(95,191,122,.6);animation:p 2s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(95,191,122,.6)}70%{box-shadow:0 0 0 8px rgba(95,191,122,0)}100%{box-shadow:0 0 0 0 rgba(95,191,122,0)}}
+.role{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.45}
+.sch{display:inline-block;margin-top:8px;font-size:11px;color:var(--gold);border:1px solid var(--line);border-radius:20px;padding:3px 9px}
+.more{display:none;font-size:13px;margin-top:8px;line-height:1.5;border-top:1px solid var(--line);padding-top:8px}
+.a.open .more{display:block}
+.sec{color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:20px 0 10px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.6}
+</style>
+</head>
+<body>
+<a href="./" style="color:var(--gold);text-decoration:none;font-size:14px">&larr; Back to JCOS</a>
+<header>
+<div class="tag">JCOS · AI Chief of Staff</div>
+<h1>Agent Roster</h1>
+<p class="sub">One Chief of Staff. 16 specialist agents. Tap any agent to see what it does.</p>
+</header>
+
+<div class="chief">
+<h2>Chief of Staff</h2>
+<p>Reads the rules and priorities, routes every job to the right agent, checks the work and reports back.</p>
+</div>
+<div class="stem"></div>
+
+<div class="stats">
+<div class="stat"><b>16</b><span>Agents</span></div>
+<div class="stat"><b>24/7</b><span>Runs in the cloud</span></div>
+<div class="stat"><b>You</b><span>Approve what goes out</span></div>
+</div>
+
+<div id="root"></div>
+
+<footer>Emails are drafted for approval, never sent alone. Calendar changes are suggested, never forced.<br>Built by Joshua Ediale · JEMS INTL</footer>
+
+<script>
+const groups=[
+["Daily operations",[
+["01","Inbox Manager","Sorts email into urgent, needs reply and FYI, and drafts replies in your voice.","Every morning","Watches the inbox, flags what matters first and prepares drafts you approve with one tap."],
+["02","Day Planner","Builds today's plan from your calendar, tasks and deadlines.","Every morning","Suggests calendar events and reminders so the day starts with a clear order of work."],
+["03","Accountability Officer","Tracks tasks, follow-ups and decisions until they are closed.","Daily","Unfinished tasks roll over automatically with a count, so nothing quietly disappears."],
+["04","Finance Officer","Tracks income against targets and flags money decisions.","Weekly review","Keeps a running view of what came in, what is owed and where the gaps are."]
+]],
+["Growth and opportunities",[
+["05","Opportunity Scout","Searches for jobs, gigs, grants and openings that match your skills.","Sun · Mon · Wed · Fri","Finds openings, drafts tailored applications and lists them for your approval before anything is submitted."],
+["06","Content Strategist","Plans content ideas, social posts and scripts.","On request","Turns your projects and expertise into a steady content plan."],
+["13","General Researcher","Researches any subject now, on a date, or on repeat.","Daily research desk","Hand off a question and a full report is saved to your Drive."]
+]],
+["Projects and ventures",[
+["08","DFY Desk","Manages AI assistant clients, leads and setups.","On request","Keeps every client's pipeline, notes and next steps in one place."],
+["09","Doers Republik Desk","Runs the Execute-to-Profit programme work.","On request","Tracks programme tasks, members and launch steps."],
+["10","JEMI Desk","Handles music courses, coaching and song projects.","On request","Keeps the music business organised and moving."],
+["11","Pledge Desk","Supports The Pledge movement, kept separate from business.","On request","Tracks pledgers and follow-ups with its own rules."],
+["07","Music Researcher","Gathers music knowledge and industry updates.","3 times a week","Delivers a research digest straight to Drive."]
+]],
+["Writing and quality",[
+["14","Blog Writer","Researches and writes blog posts in your voice.","On schedule","Drafts, illustrates and prepares posts for publishing."],
+["15","Content Supervisor","Checks everything written in your name before it goes out.","Before every publish","Rejects weak work and sends it back for a rewrite. A separate checker from the writer."],
+["16","Video Producer","Makes the daily JEMI Music Theory videos for singers.","Daily lessons","Writes the script, adds the voice-over, builds the illustrated video, checks quality and delivers it ready to post."],
+["12","Records Keeper","Keeps files and Drive folders tidy and findable.","On request","Files reports and outputs where they belong, never deletes without your yes."]
+]]
+];
+const root=document.getElementById('root');
+groups.forEach(([t,list])=>{
+ const h=document.createElement('div');h.className='sec';h.textContent=t;root.appendChild(h);
+ const g=document.createElement('div');g.className='grid';
+ list.forEach(([n,name,role,sch,more])=>{
+  const c=document.createElement('div');c.className='a';
+  c.innerHTML=`<div class="top"><span class="n">${n}</span><h3>${name}</h3><span class="dot" title="Active"></span></div><p class="role">${role}</p><span class="sch">${sch}</span><p class="more">${more}</p>`;
+  c.onclick=()=>c.classList.toggle('open');
+  g.appendChild(c);
+ });
+ root.appendChild(g);
+});
+</script>
+</body>
+</html>
