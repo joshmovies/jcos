@@ -126,6 +126,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 .talk-stage video{width:100%;height:100%;object-fit:cover;display:block}
 .talk-idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px}
 .talk-idle span{font-size:22px;color:var(--gold2)}.talk-idle small{color:var(--mut)}
+.talk-note{margin:6px 0 0;font-size:14px;color:var(--mut)}
 .talk-said{font-size:15px;margin:0 0 10px;padding:8px 10px;border-left:3px solid var(--gold);background:rgba(212,167,63,.1);border-radius:6px}
 .mode button[aria-selected="true"]{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1408;font-weight:600}
 .chat{display:flex;flex-direction:column;gap:10px;min-height:42vh;padding-bottom:8px}
@@ -304,7 +305,7 @@ a{color:var(--gold2)}
         <div class="talk-stage">
           <video id="talk-video" autoplay playsinline muted></video>
           <audio id="talk-audio" autoplay></audio>
-          <div class="talk-idle" id="talk-idle"><span class="serif">Talk to your Chief of Staff</span><small>Voice call with a video face. Test version, 5 minutes a call.</small></div>
+          <div class="talk-idle" id="talk-idle"><span class="serif">Talk to your Chief of Staff</span><small>Advice, tasks, reminders and hand-offs by voice. Test version, 5 minutes a call.</small></div>
         </div>
         <p class="sub" id="talk-status" aria-live="polite">Ready when you are.</p>
         <p class="talk-said" id="talk-said" hidden></p>
@@ -312,7 +313,8 @@ a{color:var(--gold2)}
           <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="sonia">Sonia</option><option value="mira">Mira</option><option value="sam">Sam</option></select>
           <button class="btn" type="button" id="talk-go" style="flex:1.4">Start call</button>
         </div>
-        <p class="chatnote" style="margin-top:10px">Talk only: for emails, tasks and calendar, use Chat now. Needs your microphone. The face is from Nuance Labs and carries their watermark.</p>
+        <p class="chatnote" style="margin-top:10px">Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone. The face is from Nuance Labs and carries their watermark.</p>
+        <div class="talk-log" id="talk-log"></div>
       </div>
     </div>
     <div id="m-handoff-pane" hidden>
@@ -1037,6 +1039,7 @@ a{color:var(--gold2)}
     $('talk-idle').hidden = on;
     if (msg) $('talk-status').textContent = msg;
   }
+  function talkNote(t) { var li = document.createElement('p'); li.className = 'talk-note'; li.textContent = t; $('talk-log').prepend(li); }
   function talkStop(msg) {
     clearTimeout(talkTimer);
     var c = talkConv; talkConv = null;
@@ -1071,6 +1074,19 @@ a{color:var(--gold2)}
         if (!ev) return;
         if (ev.type === 'session.output_transcript.delta' && ev.delta) { var el = $('talk-said'); if (el.dataset.fresh) { el.textContent = ''; delete el.dataset.fresh; } el.hidden = false; el.textContent += ev.delta; }
         if (ev.type === 'session.output_audio.done') $('talk-said').dataset.fresh = '1';
+      });
+      conv.onToolCall(function (call) {
+        var label = {deep_advice: 'Thinking it through with your advisers…', add_task: 'Adding task…', mark_done: 'Marking done…', add_calendar_event: 'Adding to calendar…', set_reminder: 'Setting reminder…', hand_off: 'Handing off…'}[call.name] || 'Working…';
+        $('talk-status').textContent = label;
+        return api('POST', {action: 'talkTool', data: {name: call.name, args: call.arguments || {}}}).then(function (res) {
+          if (res && res.error === 'bad_key') res = {ok: false, message: 'JCOS access key refused.'};
+          if (call.name !== 'deep_advice' && res && res.message) talkNote((res.ok ? '✓ ' : '✕ ') + res.message);
+          if (call.name === 'deep_advice' && res && res.ok) talkNote('Advice drew on ' + (res.experts || []).join(', ') + '.');
+          $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
+          return conv.sendToolResult(call.callId, res || {ok: false, message: 'No answer from the backend.'});
+        }).catch(function () {
+          return conv.sendToolResult(call.callId, {ok: false, message: 'Could not reach the backend just now.'});
+        });
       });
       conv.onChange(function (ch) {
         if (conv !== talkConv) return;
