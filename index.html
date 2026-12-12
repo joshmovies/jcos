@@ -1032,7 +1032,7 @@ a{color:var(--gold2)}
 
   // ---------- Talk (Keyframe face + Gemini Live voice) ----------
   // The backend reserves the face and mints a one-use Gemini token; no API key ever reaches the phone.
-  var talkConv = null, talkTimer = null;
+  var talkConv = null, talkTimer = null, talkCheckin = '';
   var KF_SDK = 'https://esm.sh/@keyframelabs/sdk@0.3.0', GENAI_SDK = 'https://esm.sh/@google/genai@3.9.0';
   var SIMLI_SDK = 'https://esm.sh/simli-client@3.2.0', ANAM_SDK = 'https://esm.sh/@anam-ai/js-sdk@4.30.1';
   var p0 = store.get('cos_talk_persona'); $('talk-persona').value = (/^(male|female|simli-male|simli-female|anam-male|anam-female)$/.test(p0 || '') ? p0 : 'anam-male');
@@ -1050,6 +1050,8 @@ a{color:var(--gold2)}
     var c = talkConv; talkConv = null;
     if (c) {
       c.dead = true;
+      // Shared memory: send the transcript so the next avatar knows what was said.
+      if (c.name && c.log && c.log.some(function (l) { return l.who === 'Joshua'; })) api('POST', {action: 'talkEnd', data: {name: c.name, log: c.log}}).catch(function () {});
       try { c.mic && c.mic.getTracks().forEach(function (t) { t.stop(); }); } catch (x) {}
       try { c.ctx && c.ctx.close(); } catch (x) {}
       try { c.live && c.live.close(); } catch (x) {}
@@ -1139,7 +1141,8 @@ a{color:var(--gold2)}
 
   function talkStart() {
     if (!cfg.url || !cfg.key) { $('talk-status').textContent = 'Connect JCOS to your backend first.'; return; }
-    var conv = {dead: false, mood: 'neutral', inTurn: false, said: ''};
+    var conv = {dead: false, mood: 'neutral', inTurn: false, said: '', log: [], checkin: talkCheckin};
+    talkCheckin = '';
     talkConv = conv;
     talkUI(true, 'Getting your Chief of Staff ready…');
     var mods;
@@ -1149,12 +1152,13 @@ a{color:var(--gold2)}
     ]).then(function (r) {
       mods = r; conv.mic = r[2];
       if (conv.dead) throw new Error('cancelled');
-      return api('POST', {action: 'talkSession', data: {face: $('talk-persona').value}});
+      return api('POST', {action: 'talkSession', data: {face: $('talk-persona').value, checkin: conv.checkin}});
     }).then(function (res) {
       if (conv.dead) throw new Error('cancelled');
       if (!res || !res.ok) { var e = new Error((res && res.error) || 'session_failed'); e.detail = res && res.detail; throw e; }
       var kfl = mods[0], genai = mods[1], k = res.keyframe, g = res.gemini;
-      $('talk-status').textContent = res.name + ' is joining…';
+      $('talk-status').textContent = res.name + ' is joining…'; conv.name = res.name;
+      function note(who, t) { var l = conv.log[conv.log.length - 1]; if (l && l.who === who) l.text += t; else conv.log.push({who: who, text: t}); }
       // Face
       var hooks = {
         onVideoTrack: function (t) { $('talk-video').srcObject = new MediaStream([t]); },
@@ -1182,7 +1186,7 @@ a{color:var(--gold2)}
         calls.forEach(function (call) {
           var label = {deep_advice: 'Thinking it through with your advisers…', add_task: 'Adding task…', mark_done: 'Marking done…', add_calendar_event: 'Adding to calendar…', set_reminder: 'Setting reminder…', hand_off: 'Handing off…'}[call.name] || 'Working…';
           $('talk-status').textContent = label; setMood(call.name === 'deep_advice' ? 'concerned' : 'neutral');
-          api('POST', {action: 'talkTool', data: {name: call.name, args: call.args || {}}}).then(function (r) {
+          api('POST', {action: 'talkTool', data: {name: call.name, args: call.args || {}, face: res.name}}).then(function (r) {
             if (r && r.error === 'bad_key') r = {ok: false, message: 'JCOS access key refused.'};
             if (call.name !== 'deep_advice' && r && r.message) talkNote((r.ok ? '✓ ' : '✕ ') + r.message);
             if (call.name === 'deep_advice' && r && r.ok) talkNote((r.experts || []).length ? 'Advice drew on ' + r.experts.join(', ') + '.' : 'Worked advice given.');
@@ -1208,7 +1212,7 @@ a{color:var(--gold2)}
             onmessage: function (m) {
               if (conv.dead) return;
               var sc = m.serverContent;
-              if (sc && sc.inputTranscription && sc.inputTranscription.text) { conv.heardAt = Date.now(); conv.firstAudioAt = 0; conv.faceAt = 0; }
+              if (sc && sc.inputTranscription && sc.inputTranscription.text) { conv.heardAt = Date.now(); conv.firstAudioAt = 0; conv.faceAt = 0; note('Joshua', sc.inputTranscription.text); }
               if (sc) {
                 if (sc.interrupted) { conv.inTurn = false; face.endAudioTurn().then(function () { return face.interrupt(); }).catch(function () {}); conv.said = ''; setMood('neutral'); }
                 var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
@@ -1222,6 +1226,7 @@ a{color:var(--gold2)}
                   }
                 });
                 if (sc.outputTranscription && sc.outputTranscription.text) {
+                  note(res.name, sc.outputTranscription.text);
                   var el = $('talk-said'); if (el.dataset.fresh) { el.textContent = ''; delete el.dataset.fresh; }
                   el.hidden = false; el.textContent += sc.outputTranscription.text;
                   conv.said += sc.outputTranscription.text;
@@ -1249,7 +1254,7 @@ a{color:var(--gold2)}
           src.connect(node);
           $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
           setMood('happy');
-          live.sendClientContent({turns: [{role: 'user', parts: [{text: '(The call has just connected. Greet Joshua by name in one short, warm sentence and ask what he wants to go through.)'}]}], turnComplete: true});
+          live.sendClientContent({turns: [{role: 'user', parts: [{text: conv.checkin ? '(The call has just connected. This is the check-in you asked for. Greet Joshua by name in one short sentence, then ask about the promise.)' : '(The call has just connected. Greet Joshua by name in one short, warm sentence and ask what he wants to go through.)'}]}], turnComplete: true});
           talkTimer = setTimeout(function () { talkStop('Call limit reached (' + Math.round((res.maxSeconds || 300) / 60) + ' minutes).'); }, (res.maxSeconds || 300) * 1000);
         });
       });
@@ -1265,6 +1270,27 @@ a{color:var(--gold2)}
     });
   }
   $('talk-go').addEventListener('click', function () { if (talkConv) talkStop(); else talkStart(); });
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.get('talk') !== 'checkin' || !q.get('id')) return;
+    history.replaceState(null, '', location.pathname);
+    var id = q.get('id'), face = q.get('face'), act = q.get('do');
+    show('ask'); var tb = document.querySelector('.mode button[data-m="talk"]'); if (tb) tb.click();
+    if (face && /^(male|female|simli-male|simli-female|anam-male|anam-female)$/.test(face)) $('talk-persona').value = face;
+    if (!cfg.url || !cfg.key) return;
+    if (act === 'done' || act === 'notyet') {
+      $('talk-status').textContent = 'Updating your promise…';
+      api('POST', {action: 'talkPromise', data: {id: id, status: act === 'done' ? 'done' : 'not_done'}}).then(function (r) {
+        $('talk-status').textContent = r && r.ok ? r.message + (act === 'notyet' ? ' Start a call if you want to talk it through and set a new time.' : ' Well done.') : 'Could not update the promise.';
+        if (act === 'notyet') talkCheckin = id;
+      }).catch(function () { $('talk-status').textContent = 'Could not reach the backend.'; });
+      return;
+    }
+    talkCheckin = id;
+    api('POST', {action: 'talkPromise', data: {id: id}}).then(function (r) {
+      var p = r && r.promise; $('talk-status').textContent = p ? p.avatar + ' wants to check in: ' + p.promise + ' (due ' + p.due + '). Tap Start call.' : 'Tap Start call for your check-in.';
+    }).catch(function () {});
+  })();
   // Skip the wait for silence (useful with generator or street noise): tells Gemini the turn is over now.
   $('talk-done').addEventListener('click', function () {
     var c = talkConv; if (!c || !c.live) return;
