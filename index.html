@@ -1116,7 +1116,7 @@ a{color:var(--gold2)}
           api('POST', {action: 'talkTool', data: {name: call.name, args: call.args || {}}}).then(function (r) {
             if (r && r.error === 'bad_key') r = {ok: false, message: 'JCOS access key refused.'};
             if (call.name !== 'deep_advice' && r && r.message) talkNote((r.ok ? '✓ ' : '✕ ') + r.message);
-            if (call.name === 'deep_advice' && r && r.ok) talkNote('Advice drew on ' + (r.experts || []).join(', ') + '.');
+            if (call.name === 'deep_advice' && r && r.ok) talkNote((r.experts || []).length ? 'Advice drew on ' + r.experts.join(', ') + '.' : 'Worked advice given.');
             return r || {ok: false, message: 'No answer from the backend.'};
           }, function () { return {ok: false, message: 'Could not reach the backend just now.'}; }).then(function (r) {
             if (!conv.dead && conv.live) conv.live.sendToolResponse({functionResponses: [{id: call.id, name: call.name, response: r}]});
