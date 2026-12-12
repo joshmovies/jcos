@@ -1303,6 +1303,10 @@ a{color:var(--gold2)}
           node.port.onmessage = function (ev) { if (!conv.dead && !(conv.micPausedUntil > Date.now())) live.sendRealtimeInput({audio: {data: bytesToB64(new Uint8Array(ev.data)), mimeType: 'audio/pcm;rate=16000'}}); };
           src.connect(node);
           $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
+          if (ctx.state !== 'running') {
+            ctx.resume().catch(function () {});
+            setTimeout(function () { if (!conv.dead && ctx.state !== 'running') $('talk-status').textContent = 'Tap anywhere on the screen so ' + (conv.name || 'your Chief of Staff') + ' can hear you.'; }, 1500);
+          }
           setMood('happy');
           live.sendClientContent({turns: [{role: 'user', parts: [{text: conv.checkin ? '(The call has just connected. This is the check-in you asked for. Greet Joshua by name in one short sentence, then ask about the promise.)' : '(The call has just connected. Greet Joshua by name in one short, warm sentence and ask what he wants to go through.)'}]}], turnComplete: true});
           talkTimer = setTimeout(function () { talkStop('Call limit reached (' + Math.round((res.maxSeconds || 300) / 60) + ' minutes).'); }, (res.maxSeconds || 300) * 1000);
@@ -1336,11 +1340,19 @@ a{color:var(--gold2)}
       }).catch(function () { $('talk-status').textContent = 'Could not reach the backend.'; });
       return;
     }
+    // Tapping a check-in alert goes straight into the call: no Start call tap needed.
     talkCheckin = id;
-    api('POST', {action: 'talkPromise', data: {id: id}}).then(function (r) {
-      var p = r && r.promise; $('talk-status').textContent = p ? p.avatar + ' wants to check in: ' + p.promise + ' (due ' + p.due + '). Tap Start call.' : 'Tap Start call for your check-in.';
-    }).catch(function () {});
+    api('POST', {action: 'talkPromise', data: {id: id}}).catch(function () {}); // also stops the repeat alerts
+    talkStart();
   })();
+  // iOS can hold sound back until the first touch: any tap during a call wakes the mic and the avatar's voice.
+  function talkUnlock() {
+    var c = talkConv; if (!c) return;
+    try { if (c.ctx && c.ctx.state !== 'running') c.ctx.resume(); } catch (x) {}
+    ['talk-audio', 'talk-video'].forEach(function (k) { var el = $(k); if (el && el.srcObject && el.paused) el.play().catch(function () {}); });
+  }
+  document.addEventListener('touchend', talkUnlock, true);
+  document.addEventListener('click', talkUnlock, true);
   // Skip the wait for silence (useful with generator or street noise): tells Gemini the turn is over now.
   $('talk-done').addEventListener('click', function () {
     var c = talkConv; if (!c || !c.live) return;
