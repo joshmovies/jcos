@@ -422,7 +422,12 @@ a{color:var(--gold2)}
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="snd-on"> Notification sounds</label>
         <button class="abtn" type="button" id="snd-test">Test</button>
       </div>
-      <p class="sub" style="margin-top:6px">Plays while JCOS is open: alarm for urgent emails, chime for emails that need a reply and new applications to approve, sparkle when you finish something. Plays day and night. When JCOS is closed, alerts ring through the ntfy app.</p>
+      <p class="sub" style="margin-top:6px">Plays while JCOS is open: alarm for urgent emails, chime for emails that need a reply and new applications to approve, sparkle when you finish something. Plays day and night.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
+        <span>Phone alerts</span>
+        <span style="display:flex;gap:6px"><button class="abtn" type="button" id="push-on">Turn on notifications</button><button class="abtn" type="button" id="push-test" hidden>Test</button></span>
+      </div>
+      <p class="sub" id="push-msg" style="margin-top:6px">Check-ins pop up on your iPhone even when JCOS is closed. Tapping one opens JCOS on the Talk tab.</p>
     </div>
   </section>
 </div>
@@ -943,6 +948,51 @@ a{color:var(--gold2)}
   $('snd-on').checked = snd.on();
   $('snd-on').addEventListener('change', function (e) { store.set('cos_sound', e.target.checked ? 'on' : 'off'); if (e.target.checked) snd.play('chime', true); });
   $('snd-test').addEventListener('click', function () { snd.play('urgent', true); setTimeout(function () { snd.play('chime', true); }, 1300); setTimeout(function () { snd.play('done', true); }, 2500); });
+
+  // ---------- Phone alerts (Web Push, iOS 16.4+ home-screen app) ----------
+  // The public key is safe to publish; the private key lives only in the Cloudflare Worker.
+  var VAPID_PUBLIC = 'BOsNlWZcI1lJGXOwxeP2Vb3JFjRJI6xu59P4NiXWSF1VOW7rjeLkYMJKt5EbPr1nUEAKYUBmvBNm5KPsgbX4lyk';
+  var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+  function pushMsg(t) { $('push-msg').textContent = t; }
+  function keyBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+  function pushSave(sub, quiet) {
+    if (!cfg.url || !cfg.key) { if (!quiet) pushMsg('Connect JCOS to your backend first.'); return Promise.resolve(); }
+    return api('POST', {action: 'pushSubscribe', data: {sub: sub.toJSON(), device: navigator.userAgent.slice(0, 120)}}).then(function (r) {
+      if (!quiet) pushMsg(r && r.ok ? 'Phone alerts are on. Tap Test to try one.' : 'Saved on this phone, but the backend did not confirm. Try again.');
+    }).catch(function () { if (!quiet) pushMsg('Could not reach the backend. Try again.'); });
+  }
+  function pushState() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      $('push-on').disabled = true;
+      pushMsg(standalone ? 'This iPhone cannot get web alerts yet. Update to iOS 16.4 or later.' : 'Open JCOS from its Home Screen icon (not Safari) to turn on phone alerts.');
+      return;
+    }
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      var on = !!s && Notification.permission === 'granted';
+      $('push-on').textContent = on ? 'On ✓' : 'Turn on notifications'; $('push-test').hidden = !on;
+      if (on) { pushMsg('Phone alerts are on for this iPhone.'); pushSave(s, true); }
+      else if (Notification.permission === 'denied') pushMsg('Alerts are blocked. Allow them in iPhone Settings › Notifications › Chief of Staff.');
+    }).catch(function () {});
+  }
+  $('push-on').addEventListener('click', function () {
+    if ($('push-on').disabled) return;
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') { pushMsg('Alerts were not allowed. You can change this in iPhone Settings › Notifications › Chief of Staff.'); throw 0; }
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC)}); });
+    }).then(function (s) { $('push-on').textContent = 'On ✓'; $('push-test').hidden = false; return pushSave(s); })
+      .catch(function (e) { if (e !== 0) pushMsg('Could not turn on alerts: ' + ((e && e.message) || e)); });
+  });
+  $('push-test').addEventListener('click', function () {
+    pushMsg('Sending a test…');
+    api('POST', {action: 'pushTest'}).then(function (r) {
+      pushMsg(r && r.ok ? 'Test sent. Lock your phone; it should pop up within a few seconds.' : 'Test failed: ' + ((r && (r.message || r.error)) || 'no answer'));
+    }).catch(function () { pushMsg('Could not reach the backend.'); });
+  });
+  // A tapped alert while JCOS is already open: go to the link it carries (e.g. the Talk check-in).
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.open) location.assign(e.data.open); });
+  pushState();
   function burst() {
     snd.play('done');
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
