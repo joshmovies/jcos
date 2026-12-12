@@ -1123,10 +1123,9 @@ a{color:var(--gold2)}
     function state(s) { clearTimeout(quiet); talking = s === 'speaking'; hooks.onAgentStateChange && hooks.onAgentStateChange(s); }
     return {
       connect: function () {
-        // Anam plays its voice through the video element (the audio element is ignored), so unmute it for this call.
-        var v = $('talk-video'); v.muted = false; v.volume = 1;
+        // Anam sends its voice as a separate stream and leaves playing it to us: route it to the audio element.
+        cli.addListener(sdk.AnamEvent.AUDIO_STREAM_STARTED, function (st) { var a = $('talk-audio'); a.srcObject = st; a.play().catch(function () {}); });
         return cli.streamToVideoElement('talk-video').then(function () {
-          if (v.paused) v.play().catch(function () {});
           stream = cli.createAgentAudioInputStream({encoding: 'pcm_s16le', sampleRate: 24000, channels: 1});
         });
       },
@@ -1134,7 +1133,7 @@ a{color:var(--gold2)}
       endAudioTurn: function () { if (stream) stream.endSequence(); quiet = setTimeout(function () { state('listening'); }, 4000); return Promise.resolve(); },
       interrupt: function () { try { cli.interruptPersona(); } catch (x) {} if (stream) stream.endSequence(); state('listening'); return Promise.resolve(); },
       setEmotion: function (m) { var t = ANAM_CUES[m]; if (t) try { cli.sendDirectorNoteCue(t); } catch (x) {} return Promise.resolve(); },
-      close: function () { clearTimeout(quiet); try { cli.stopStreaming(); } catch (x) {} $('talk-video').muted = true; }
+      close: function () { clearTimeout(quiet); try { cli.stopStreaming(); } catch (x) {} }
     };
   }
 
