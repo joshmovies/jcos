@@ -1129,7 +1129,7 @@ a{color:var(--gold2)}
     var t = $('talk-timing'), f = function (a, b) { return ((b - a) / 1000).toFixed(1) + 's'; };
     if (!conv.liveAt) return;
     t.hidden = false;
-    t.textContent = 'Joining took ' + f(conv.t0, conv.liveAt) + ' (app ' + f(conv.t0, conv.appAt) + ', backend ' + f(conv.appAt, conv.passAt) + ', connect ' + f(conv.passAt, conv.liveAt) + ')' +
+    t.textContent = conv.joinText = 'Joining took ' + f(conv.t0, conv.liveAt) + ' (app ' + f(conv.t0, conv.appAt) + ', backend ' + f(conv.appAt, conv.passAt) + ', connect ' + f(conv.passAt, conv.liveAt) + ')' +
       (conv.greetAt ? '. First words ' + f(conv.liveAt, conv.greetAt) + ' later.' : '.');
   }
   setTimeout(function () { if (cfg.url && cfg.key) talkPreload(); }, 2500);
@@ -1261,7 +1261,7 @@ a{color:var(--gold2)}
           if (st === 'speaking' && conv.heardAt && conv.firstAudioAt && !conv.faceAt) {
             conv.faceAt = Date.now();
             var t = $('talk-timing'); t.hidden = false;
-            t.textContent = 'Last reply: voice ready ' + ((conv.firstAudioAt - conv.heardAt) / 1000).toFixed(1) + 's after your words, face spoke ' + ((conv.faceAt - conv.heardAt) / 1000).toFixed(1) + 's after.';
+            t.textContent = (conv.joinText ? conv.joinText + ' ' : '') + 'Last reply: voice ready ' + ((conv.firstAudioAt - conv.heardAt) / 1000).toFixed(1) + 's after your words, face spoke ' + ((conv.faceAt - conv.heardAt) / 1000).toFixed(1) + 's after.';
           }
         },
         onClose: function (why) { if (!conv.dead) talkStop('Call ended' + (why && why !== 'client_initiated' ? ' (' + why + ').' : '.')); },
