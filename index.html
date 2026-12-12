@@ -1123,7 +1123,10 @@ a{color:var(--gold2)}
     function state(s) { clearTimeout(quiet); talking = s === 'speaking'; hooks.onAgentStateChange && hooks.onAgentStateChange(s); }
     return {
       connect: function () {
-        return cli.streamToVideoAndAudioElements('talk-video', 'talk-audio').then(function () {
+        // Anam plays its voice through the video element (the audio element is ignored), so unmute it for this call.
+        var v = $('talk-video'); v.muted = false; v.volume = 1;
+        return cli.streamToVideoElement('talk-video').then(function () {
+          if (v.paused) v.play().catch(function () {});
           stream = cli.createAgentAudioInputStream({encoding: 'pcm_s16le', sampleRate: 24000, channels: 1});
         });
       },
@@ -1131,7 +1134,7 @@ a{color:var(--gold2)}
       endAudioTurn: function () { if (stream) stream.endSequence(); quiet = setTimeout(function () { state('listening'); }, 4000); return Promise.resolve(); },
       interrupt: function () { try { cli.interruptPersona(); } catch (x) {} if (stream) stream.endSequence(); state('listening'); return Promise.resolve(); },
       setEmotion: function (m) { var t = ANAM_CUES[m]; if (t) try { cli.sendDirectorNoteCue(t); } catch (x) {} return Promise.resolve(); },
-      close: function () { clearTimeout(quiet); try { cli.stopStreaming(); } catch (x) {} }
+      close: function () { clearTimeout(quiet); try { cli.stopStreaming(); } catch (x) {} $('talk-video').muted = true; }
     };
   }
 
