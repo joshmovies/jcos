@@ -313,6 +313,8 @@ a{color:var(--gold2)}
           <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="male">Orion (male)</option><option value="female">Lyra (female)</option></select>
           <button class="btn" type="button" id="talk-go" style="flex:1.4">Start call</button>
         </div>
+        <button class="btn" type="button" id="talk-done" hidden style="width:100%;margin-top:8px">I'm done talking</button>
+        <p class="chatnote" id="talk-timing" hidden style="margin-top:6px"></p>
         <p class="chatnote" style="margin-top:10px">Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone. Face by Keyframe Labs, voice and thinking by Gemini.</p>
         <div class="talk-log" id="talk-log"></div>
       </div>
@@ -1038,6 +1040,7 @@ a{color:var(--gold2)}
     $('talk-go').textContent = on ? 'End call' : 'Start call';
     $('talk-persona').disabled = on;
     $('talk-idle').hidden = on;
+    $('talk-done').hidden = !on;
     if (msg) $('talk-status').textContent = msg;
   }
   function talkNote(t) { var li = document.createElement('p'); li.className = 'talk-note'; li.textContent = t; $('talk-log').prepend(li); }
@@ -1101,7 +1104,15 @@ a{color:var(--gold2)}
         serverUrl: k.serverUrl, participantToken: k.participantToken, agentIdentity: k.agentIdentity,
         onVideoTrack: function (t) { $('talk-video').srcObject = new MediaStream([t]); },
         onAudioTrack: function (t) { $('talk-audio').srcObject = new MediaStream([t]); },
-        onAgentStateChange: function (st) { if (!conv.dead && conv.live) $('talk-status').textContent = st === 'speaking' ? res.name + ' is speaking. You can interrupt.' : 'Live. Speak normally.'; },
+        onAgentStateChange: function (st) {
+          if (conv.dead || !conv.live) return;
+          $('talk-status').textContent = st === 'speaking' ? res.name + ' is speaking. You can interrupt.' : 'Live. Speak normally.';
+          if (st === 'speaking' && conv.heardAt && conv.firstAudioAt && !conv.faceAt) {
+            conv.faceAt = Date.now();
+            var t = $('talk-timing'); t.hidden = false;
+            t.textContent = 'Last reply: voice ready ' + ((conv.firstAudioAt - conv.heardAt) / 1000).toFixed(1) + 's after your words, face spoke ' + ((conv.faceAt - conv.heardAt) / 1000).toFixed(1) + 's after.';
+          }
+        },
         onClose: function (why) { if (!conv.dead) talkStop('Call ended' + (why && why !== 'client_initiated' ? ' (' + why + ').' : '.')); },
         onError: function (e) { console.warn('[talk face]', e); }
       });
@@ -1139,6 +1150,7 @@ a{color:var(--gold2)}
             onmessage: function (m) {
               if (conv.dead) return;
               var sc = m.serverContent;
+              if (sc && sc.inputTranscription && sc.inputTranscription.text) { conv.heardAt = Date.now(); conv.firstAudioAt = 0; conv.faceAt = 0; }
               if (sc) {
                 if (sc.interrupted) { conv.inTurn = false; face.endAudioTurn().then(function () { return face.interrupt(); }).catch(function () {}); conv.said = ''; setMood('neutral'); }
                 var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
@@ -1147,6 +1159,7 @@ a{color:var(--gold2)}
                     var pcm = b64ToBytes(p.inlineData.data);
                     var rate = Number(((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000);
                     if (rate !== 24000 && kfl.resamplePcm) pcm = kfl.resamplePcm(pcm, rate, 24000);
+                    if (!conv.firstAudioAt) conv.firstAudioAt = Date.now();
                     conv.inTurn = true; face.sendAudio(pcm);
                   }
                 });
@@ -1174,7 +1187,7 @@ a{color:var(--gold2)}
         var url = URL.createObjectURL(new Blob([MIC_WORKLET], {type: 'application/javascript'}));
         return ctx.audioWorklet.addModule(url).then(function () {
           var src = ctx.createMediaStreamSource(conv.mic), node = new AudioWorkletNode(ctx, 'jcos-mic');
-          node.port.onmessage = function (ev) { if (!conv.dead) live.sendRealtimeInput({audio: {data: bytesToB64(new Uint8Array(ev.data)), mimeType: 'audio/pcm;rate=16000'}}); };
+          node.port.onmessage = function (ev) { if (!conv.dead && !(conv.micPausedUntil > Date.now())) live.sendRealtimeInput({audio: {data: bytesToB64(new Uint8Array(ev.data)), mimeType: 'audio/pcm;rate=16000'}}); };
           src.connect(node);
           $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
           setMood('happy');
@@ -1194,6 +1207,13 @@ a{color:var(--gold2)}
     });
   }
   $('talk-go').addEventListener('click', function () { if (talkConv) talkStop(); else talkStart(); });
+  // Skip the wait for silence (useful with generator or street noise): tells Gemini the turn is over now.
+  $('talk-done').addEventListener('click', function () {
+    var c = talkConv; if (!c || !c.live) return;
+    c.micPausedUntil = Date.now() + 1500; // hold the mic briefly so the turn really closes
+    try { c.live.sendRealtimeInput({audioStreamEnd: true}); } catch (x) {}
+    $('talk-status').textContent = 'Got it, answering…';
+  });
   // Free plan allows 1 call at a time: always release the face if JCOS is closed or hidden mid-call.
   window.addEventListener('pagehide', function () { if (talkConv) talkStop(); });
 
