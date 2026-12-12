@@ -1194,6 +1194,8 @@ a{color:var(--gold2)}
     });
   }
   $('talk-go').addEventListener('click', function () { if (talkConv) talkStop(); else talkStart(); });
+  // Free plan allows 1 call at a time: always release the face if JCOS is closed or hidden mid-call.
+  window.addEventListener('pagehide', function () { if (talkConv) talkStop(); });
 
   // ---------- Setup ----------
   $('f-setup').addEventListener('submit', function (ev) {
