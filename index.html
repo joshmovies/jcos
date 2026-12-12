@@ -951,7 +951,7 @@ a{color:var(--gold2)}
 
   // ---------- Phone alerts (Web Push, iOS 16.4+ home-screen app) ----------
   // The public key is safe to publish; the private key lives only in the Cloudflare Worker.
-  var VAPID_PUBLIC = 'BOsNlWZcI1lJGXOwxeP2Vb3JFjRJI6xu59P4NiXWSF1VOW7rjeLkYMJKt5EbPr1nUEAKYUBmvBNm5KPsgbX4lyk';
+  var VAPID_PUBLIC = 'BPuYkyiMo50J548irfyCRVu5TaCxxybVlt2jMrk0nQRLPliWFNgUAIc_GKVJruBA83xbCo5KqO2T02G23yptKHQ';
   var standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
   function pushMsg(t) { $('push-msg').textContent = t; }
   function keyBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
