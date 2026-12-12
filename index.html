@@ -1129,7 +1129,8 @@ a{color:var(--gold2)}
     var t = $('talk-timing'), f = function (a, b) { return ((b - a) / 1000).toFixed(1) + 's'; };
     if (!conv.liveAt) return;
     t.hidden = false;
-    t.textContent = conv.joinText = 'Joining took ' + f(conv.t0, conv.liveAt) + ' (app ' + f(conv.t0, conv.appAt) + ', backend ' + f(conv.appAt, conv.passAt) + ', connect ' + f(conv.passAt, conv.liveAt) + ')' +
+    var ready = Math.max(conv.appAt, conv.passAt);
+    t.textContent = conv.joinText = 'Joining took ' + f(conv.t0, conv.liveAt) + ' (app ' + f(conv.t0, conv.appAt) + ' and backend ' + f(conv.t0, conv.passAt) + ' side by side, then connect ' + f(ready, conv.liveAt) + ')' +
       (conv.greetAt ? '. First words ' + f(conv.liveAt, conv.greetAt) + ' later.' : '.');
   }
   setTimeout(function () { if (cfg.url && cfg.key) talkPreload(); }, 2500);
@@ -1238,16 +1239,19 @@ a{color:var(--gold2)}
     talkUI(true, 'Getting your Chief of Staff ready…');
     var mods;
     var kind = ($('talk-persona').value.match(/^(simli|anam)-/) || [])[1];
+    // Ask the backend for the call passes straight away, while the call code and mic get ready (saves about 2s).
+    var sess = api('POST', {action: 'talkSession', data: {face: $('talk-persona').value, checkin: conv.checkin}}).then(function (res) { conv.passAt = Date.now(); return res; });
+    sess.catch(function () {});
     Promise.all([import(kind === 'simli' ? SIMLI_SDK : kind === 'anam' ? ANAM_SDK : KF_SDK), import(GENAI_SDK),
       navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}})
     ]).then(function (r) {
       mods = r; conv.mic = r[2]; conv.appAt = Date.now();
       if (conv.dead) throw new Error('cancelled');
-      return api('POST', {action: 'talkSession', data: {face: $('talk-persona').value, checkin: conv.checkin}});
+      return sess;
     }).then(function (res) {
       if (conv.dead) throw new Error('cancelled');
       if (!res || !res.ok) { var e = new Error((res && res.error) || 'session_failed'); e.detail = res && res.detail; throw e; }
-      conv.passAt = Date.now();
+      conv.passAt = conv.passAt || Date.now();
       var kfl = mods[0], genai = mods[1], k = res.keyframe, g = res.gemini;
       $('talk-status').textContent = res.name + ' is joining…'; conv.name = res.name;
       function note(who, t) { var l = conv.log[conv.log.length - 1]; if (l && l.who === who) l.text += t; else conv.log.push({who: who, text: t}); }
