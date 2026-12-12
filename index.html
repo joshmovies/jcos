@@ -310,10 +310,10 @@ a{color:var(--gold2)}
         <p class="sub" id="talk-status" aria-live="polite">Ready when you are.</p>
         <p class="talk-said" id="talk-said" hidden></p>
         <div style="display:flex;gap:8px;align-items:center">
-          <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="sonia">Sonia</option><option value="mira">Mira</option><option value="sam">Sam</option></select>
+          <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="male">Orion (male)</option><option value="female">Lyra (female)</option></select>
           <button class="btn" type="button" id="talk-go" style="flex:1.4">Start call</button>
         </div>
-        <p class="chatnote" style="margin-top:10px">Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone. The face is from Nuance Labs and carries their watermark.</p>
+        <p class="chatnote" style="margin-top:10px">Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone. Face by Keyframe Labs, voice and thinking by Gemini.</p>
         <div class="talk-log" id="talk-log"></div>
       </div>
     </div>
@@ -1028,10 +1028,11 @@ a{color:var(--gold2)}
   });
   renderChat();
 
-  // ---------- Talk (Nuance Live video persona) ----------
-  // The backend mints a one-call session token; the Nuance API key never reaches the phone.
+  // ---------- Talk (Keyframe face + Gemini Live voice) ----------
+  // The backend reserves the face and mints a one-use Gemini token; no API key ever reaches the phone.
   var talkConv = null, talkTimer = null;
-  $('talk-persona').value = store.get('cos_talk_persona') || 'sonia';
+  var KF_SDK = 'https://esm.sh/@keyframelabs/sdk@0.3.0', GENAI_SDK = 'https://esm.sh/@google/genai@3.9.0';
+  var p0 = store.get('cos_talk_persona'); $('talk-persona').value = (p0 === 'female' ? 'female' : 'male');
   $('talk-persona').addEventListener('change', function (e) { store.set('cos_talk_persona', e.target.value); });
   function talkUI(on, msg) {
     $('talk-go').textContent = on ? 'End call' : 'Start call';
@@ -1043,74 +1044,150 @@ a{color:var(--gold2)}
   function talkStop(msg) {
     clearTimeout(talkTimer);
     var c = talkConv; talkConv = null;
-    if (c) { try { c.sendInterfaceEvent({type: 'session.close'}); } catch (x) {} try { c.disconnect(); } catch (x) {} }
-    $('talk-video').srcObject = null;
+    if (c) {
+      c.dead = true;
+      try { c.mic && c.mic.getTracks().forEach(function (t) { t.stop(); }); } catch (x) {}
+      try { c.ctx && c.ctx.close(); } catch (x) {}
+      try { c.live && c.live.close(); } catch (x) {}
+      try { c.face && c.face.close(); } catch (x) {}
+    }
+    $('talk-video').srcObject = null; $('talk-audio').srcObject = null;
     talkUI(false, msg || (c ? 'Call ended.' : null));
   }
   var TALK_ERRORS = {
-    no_nuance_key: 'Add your Nuance API key to the backend first (NUANCE_KEY in Script properties).',
+    no_keyframe_key: 'Add your Keyframe API key to the backend first (KEYFRAME_KEY in Script properties).',
+    no_gemini_key: 'The Gemini key is missing in the backend.',
+    no_live_model: 'Your Gemini key has no live voice model available.',
     bad_key: 'Your JCOS access key was refused. Disconnect and enter it again.',
-    nuance_401: 'Nuance refused the API key. Check NUANCE_KEY in Script properties.',
-    nuance_402: 'No Nuance credits left today. They renew at 1am Lagos time.',
-    nuance_429: 'Nuance is busy or today\'s limit is reached. Try again later.'
+    keyframe_401: 'Keyframe refused the API key. Check KEYFRAME_KEY in Script properties.',
+    keyframe_402: 'No Keyframe minutes left this month.',
+    keyframe_403: 'Your Keyframe plan does not allow this face.',
+    keyframe_429: 'Keyframe is busy or a call is already running. Try again shortly.',
+    keyframe_503: 'Keyframe servers are busy. Try again in a moment.'
   };
+  // Reads the mood of what the avatar is saying and moves the face to match.
+  var MOODS = [
+    [/\b(congrat|brilliant|excellent|well done|love that|great news|fantastic|amazing)\b/i, 'excited'],
+    [/\b(great|good|nice|glad|happy|ha ha|haha|welcome|morning|hello|hi joshua)\b/i, 'happy'],
+    [/\b(careful|risk|danger|worry|problem|warning|losing|cash flow|behind|overdue|late)\b/i, 'concerned'],
+    [/\b(really\?|wait|wow|surpris|didn'?t expect)\b/i, 'surprised'],
+    [/\b(not sure|doubt|prove|evidence|test it|validate|are you sure|weak)\b/i, 'skeptical'],
+    [/\b(sorry|unfortunately|sad|tough|hard time|loss)\b/i, 'sad']
+  ];
+  function moodOf(t) { for (var i = 0; i < MOODS.length; i++) if (MOODS[i][0].test(t)) return MOODS[i][1]; return ''; }
+  function b64ToBytes(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function bytesToB64(u) { var s = '', n = 0x8000; for (var i = 0; i < u.length; i += n) s += String.fromCharCode.apply(null, u.subarray(i, i + n)); return btoa(s); }
+  var MIC_WORKLET = 'class M extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){var c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=1600){var o=new Int16Array(this.n),k=0;for(var a of this.b)for(var j=0;j<a.length;j++){var v=Math.max(-1,Math.min(1,a[j]));o[k++]=v<0?v*32768:v*32767}this.port.postMessage(o.buffer,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor("jcos-mic",M);';
+
   function talkStart() {
     if (!cfg.url || !cfg.key) { $('talk-status').textContent = 'Connect JCOS to your backend first.'; return; }
+    var conv = {dead: false, mood: 'neutral', inTurn: false, said: ''};
+    talkConv = conv;
     talkUI(true, 'Getting your Chief of Staff ready…');
-    var maxSeconds = 300;
-    import('https://esm.sh/@nuancelabs/js-sdk@0.42.2').then(function (sdk) {
-      var conv = sdk.createNuanceConversation({
-        token: function () {
-          return api('POST', {action: 'nuanceToken', data: {persona: $('talk-persona').value}}).then(function (res) {
-            if (!res.ok) { var e = new Error(res.error || 'token_failed'); e.jcos = true; throw e; }
-            maxSeconds = res.maxSeconds || 300; return res.token;
+    var mods;
+    Promise.all([import(KF_SDK), import(GENAI_SDK),
+      navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}})
+    ]).then(function (r) {
+      mods = r; conv.mic = r[2];
+      if (conv.dead) throw new Error('cancelled');
+      return api('POST', {action: 'talkSession', data: {face: $('talk-persona').value}});
+    }).then(function (res) {
+      if (conv.dead) throw new Error('cancelled');
+      if (!res || !res.ok) { var e = new Error((res && res.error) || 'session_failed'); e.detail = res && res.detail; throw e; }
+      var kfl = mods[0], genai = mods[1], k = res.keyframe, g = res.gemini;
+      $('talk-status').textContent = res.name + ' is joining…';
+      // Face
+      var face = kfl.createClient({
+        serverUrl: k.serverUrl, participantToken: k.participantToken, agentIdentity: k.agentIdentity,
+        onVideoTrack: function (t) { $('talk-video').srcObject = new MediaStream([t]); },
+        onAudioTrack: function (t) { $('talk-audio').srcObject = new MediaStream([t]); },
+        onAgentStateChange: function (st) { if (!conv.dead && conv.live) $('talk-status').textContent = st === 'speaking' ? res.name + ' is speaking. You can interrupt.' : 'Live. Speak normally.'; },
+        onClose: function (why) { if (!conv.dead) talkStop('Call ended' + (why && why !== 'client_initiated' ? ' (' + why + ').' : '.')); },
+        onError: function (e) { console.warn('[talk face]', e); }
+      });
+      conv.face = face;
+      function setMood(m) { if (m && m !== conv.mood) { conv.mood = m; face.setEmotion(m).catch(function () {}); } }
+      function endTurn() { if (conv.inTurn) { conv.inTurn = false; face.endAudioTurn().catch(function () {}); } }
+      function runTools(calls) {
+        endTurn();
+        calls.forEach(function (call) {
+          var label = {deep_advice: 'Thinking it through with your advisers…', add_task: 'Adding task…', mark_done: 'Marking done…', add_calendar_event: 'Adding to calendar…', set_reminder: 'Setting reminder…', hand_off: 'Handing off…'}[call.name] || 'Working…';
+          $('talk-status').textContent = label; setMood(call.name === 'deep_advice' ? 'concerned' : 'neutral');
+          api('POST', {action: 'talkTool', data: {name: call.name, args: call.args || {}}}).then(function (r) {
+            if (r && r.error === 'bad_key') r = {ok: false, message: 'JCOS access key refused.'};
+            if (call.name !== 'deep_advice' && r && r.message) talkNote((r.ok ? '✓ ' : '✕ ') + r.message);
+            if (call.name === 'deep_advice' && r && r.ok) talkNote('Advice drew on ' + (r.experts || []).join(', ') + '.');
+            return r || {ok: false, message: 'No answer from the backend.'};
+          }, function () { return {ok: false, message: 'Could not reach the backend just now.'}; }).then(function (r) {
+            if (!conv.dead && conv.live) conv.live.sendToolResponse({functionResponses: [{id: call.id, name: call.name, response: r}]});
+            if (!conv.dead) $('talk-status').textContent = 'Live. Speak normally.';
           });
-        },
-        mediaDevices: {cameraEnabled: false},
-        maxSessionSeconds: 300
-      });
-      talkConv = conv;
-      conv.onInterfaceEvent(function (ev) {
-        if (!ev) return;
-        if (ev.type === 'session.output_transcript.delta' && ev.delta) { var el = $('talk-said'); if (el.dataset.fresh) { el.textContent = ''; delete el.dataset.fresh; } el.hidden = false; el.textContent += ev.delta; }
-        if (ev.type === 'session.output_audio.done') $('talk-said').dataset.fresh = '1';
-      });
-      conv.onToolCall(function (call) {
-        var label = {deep_advice: 'Thinking it through with your advisers…', add_task: 'Adding task…', mark_done: 'Marking done…', add_calendar_event: 'Adding to calendar…', set_reminder: 'Setting reminder…', hand_off: 'Handing off…'}[call.name] || 'Working…';
-        $('talk-status').textContent = label;
-        return api('POST', {action: 'talkTool', data: {name: call.name, args: call.arguments || {}}}).then(function (res) {
-          if (res && res.error === 'bad_key') res = {ok: false, message: 'JCOS access key refused.'};
-          if (call.name !== 'deep_advice' && res && res.message) talkNote((res.ok ? '✓ ' : '✕ ') + res.message);
-          if (call.name === 'deep_advice' && res && res.ok) talkNote('Advice drew on ' + (res.experts || []).join(', ') + '.');
+        });
+      }
+      return face.connect().then(function () {
+        if (conv.dead) throw new Error('cancelled');
+        // Voice and brain
+        var ai = new genai.GoogleGenAI({apiKey: g.token, httpOptions: {apiVersion: 'v1alpha'}});
+        return ai.live.connect({
+          model: g.model,
+          config: {
+            // Prompt, voice and tools are locked into the token by the backend.
+            responseModalities: [genai.Modality.AUDIO],
+            outputAudioTranscription: {}
+          },
+          callbacks: {
+            onmessage: function (m) {
+              if (conv.dead) return;
+              var sc = m.serverContent;
+              if (sc) {
+                if (sc.interrupted) { conv.inTurn = false; face.endAudioTurn().then(function () { return face.interrupt(); }).catch(function () {}); conv.said = ''; setMood('neutral'); }
+                var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+                parts.forEach(function (p) {
+                  if (p.inlineData && p.inlineData.data) {
+                    var pcm = b64ToBytes(p.inlineData.data);
+                    var rate = Number(((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000);
+                    if (rate !== 24000 && kfl.resamplePcm) pcm = kfl.resamplePcm(pcm, rate, 24000);
+                    conv.inTurn = true; face.sendAudio(pcm);
+                  }
+                });
+                if (sc.outputTranscription && sc.outputTranscription.text) {
+                  var el = $('talk-said'); if (el.dataset.fresh) { el.textContent = ''; delete el.dataset.fresh; }
+                  el.hidden = false; el.textContent += sc.outputTranscription.text;
+                  conv.said += sc.outputTranscription.text;
+                  setMood(moodOf(conv.said.slice(-120)));
+                }
+                if (sc.generationComplete || sc.turnComplete) { endTurn(); $('talk-said').dataset.fresh = '1'; conv.said = ''; }
+              }
+              if (m.toolCall && m.toolCall.functionCalls) runTools(m.toolCall.functionCalls);
+            },
+            onerror: function (e) { console.warn('[talk live]', e); },
+            onclose: function (e) { if (!conv.dead) talkStop('Call ended' + (e && e.reason ? ' (' + e.reason + ').' : '.')); }
+          }
+        }).then(function (live) {
+          conv.live = live;
+          return live;
+        });
+      }).then(function (live) {
+        // Microphone → Gemini (16 kHz PCM)
+        var ctx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 16000});
+        conv.ctx = ctx;
+        var url = URL.createObjectURL(new Blob([MIC_WORKLET], {type: 'application/javascript'}));
+        return ctx.audioWorklet.addModule(url).then(function () {
+          var src = ctx.createMediaStreamSource(conv.mic), node = new AudioWorkletNode(ctx, 'jcos-mic');
+          node.port.onmessage = function (ev) { if (!conv.dead) live.sendRealtimeInput({audio: {data: bytesToB64(new Uint8Array(ev.data)), mimeType: 'audio/pcm;rate=16000'}}); };
+          src.connect(node);
           $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
-          return conv.sendToolResult(call.callId, res || {ok: false, message: 'No answer from the backend.'});
-        }).catch(function () {
-          return conv.sendToolResult(call.callId, {ok: false, message: 'Could not reach the backend just now.'});
+          setMood('happy');
+          live.sendClientContent({turns: [{role: 'user', parts: [{text: '(The call has just connected. Greet Joshua by name in one short, warm sentence and ask what he wants to go through.)'}]}], turnComplete: true});
+          talkTimer = setTimeout(function () { talkStop('Call limit reached (' + Math.round((res.maxSeconds || 300) / 60) + ' minutes).'); }, (res.maxSeconds || 300) * 1000);
         });
       });
-      conv.onChange(function (ch) {
-        if (conv !== talkConv) return;
-        var t = ch && ch.type;
-        if (t === 'tracks-changed') {
-          if (conv.avatar.videoTrack) conv.avatar.videoTrack.attach($('talk-video'));
-          if (conv.avatar.audioTrack) conv.avatar.audioTrack.attach($('talk-audio'));
-        } else if (t === 'avatar-preparing') { $('talk-status').textContent = 'Your Chief of Staff is joining (up to 30 seconds)…';
-        } else if (t === 'avatar-presented') {
-          $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
-          conv.sendInterfaceEvent({type: 'response.create', response: {instructions: 'Greet Joshua by name in one short sentence and ask what he wants to go through.'}});
-          talkTimer = setTimeout(function () { talkStop('Test limit reached (5 minutes).'); }, (maxSeconds + 10) * 1000);
-        } else if (t === 'join-slow') { $('talk-status').textContent = 'Still connecting. Your network may be slow…';
-        } else if (t === 'network-changed' && ch.quality === 'poor') { $('talk-status').textContent = 'Weak connection. The face may freeze.';
-        } else if (t === 'session-ended') { talkStop('Call ended' + (ch.reason ? ' (' + ch.reason + ').' : '.'));
-        }
-      });
-      return conv.connect();
     }).catch(function (e) {
+      if (conv.dead && e && e.message === 'cancelled') return;
       var m = e && e.message, n = e && e.name;
-      var msg = TALK_ERRORS[m] || (String(m || '').indexOf('nuance_') === 0 ? 'Nuance error (' + m + ').' :
-        n === 'MediaAccessError' ? 'Allow the microphone for JCOS, then try again.' :
-        n === 'PolicyCurfewError' || n === 'LegalRequiredError' ? 'Nuance is not available here right now (' + n + ').' :
-        n === 'WebRTCUnavailableError' ? 'This browser cannot make the call. Try Chrome.' :
+      var msg = TALK_ERRORS[m] || (/^keyframe_/.test(m || '') ? 'Keyframe error (' + m + (e.detail ? ': ' + (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail)).slice(0, 120) : '') + ').' :
+        /^gemini_token_/.test(m || '') ? 'Gemini would not open a live voice (' + m + ').' :
+        n === 'NotAllowedError' ? 'Allow the microphone for JCOS, then try again.' :
         'Could not start the call: ' + (m || n || 'unknown error'));
       console.warn('[talk]', e);
       talkStop(msg);
