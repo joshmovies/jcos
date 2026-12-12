@@ -305,17 +305,17 @@ a{color:var(--gold2)}
         <div class="talk-stage">
           <video id="talk-video" autoplay playsinline muted></video>
           <audio id="talk-audio" autoplay></audio>
-          <div class="talk-idle" id="talk-idle"><span class="serif">Talk to your Chief of Staff</span><small>Advice, tasks, reminders and hand-offs by voice. Test version, 5 minutes a call (Simli test faces: 90 seconds).</small></div>
+          <div class="talk-idle" id="talk-idle"><span class="serif">Talk to your Chief of Staff</span><small>Advice, tasks, reminders and hand-offs by voice. Test version, 5 minutes a call.</small></div>
         </div>
         <p class="sub" id="talk-status" aria-live="polite">Ready when you are.</p>
         <p class="talk-said" id="talk-said" hidden></p>
         <div style="display:flex;gap:8px;align-items:center">
-          <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="male">Orion (male, Keyframe)</option><option value="female">Lyra (female, Keyframe)</option><option value="simli-male">Jordan (male, Simli test)</option><option value="simli-female">Sara (female, Simli test)</option></select>
+          <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="male">Orion (male)</option><option value="female">Lyra (female)</option></select>
           <button class="btn" type="button" id="talk-go" style="flex:1.4">Start call</button>
         </div>
         <button class="btn" type="button" id="talk-done" hidden style="width:100%;margin-top:8px">I'm done talking</button>
         <p class="chatnote" id="talk-timing" hidden style="margin-top:6px"></p>
-        <p class="chatnote" style="margin-top:10px">Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone. Face by Keyframe Labs or Simli, voice and thinking by Gemini.</p>
+        <p class="chatnote" style="margin-top:10px">Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone. Face by Keyframe Labs, voice and thinking by Gemini.</p>
         <div class="talk-log" id="talk-log"></div>
       </div>
     </div>
@@ -1034,8 +1034,7 @@ a{color:var(--gold2)}
   // The backend reserves the face and mints a one-use Gemini token; no API key ever reaches the phone.
   var talkConv = null, talkTimer = null;
   var KF_SDK = 'https://esm.sh/@keyframelabs/sdk@0.3.0', GENAI_SDK = 'https://esm.sh/@google/genai@3.9.0';
-  var SIMLI_SDK = 'https://esm.sh/simli-client@3.2.0';
-  var p0 = store.get('cos_talk_persona'); $('talk-persona').value = (/^(male|female|simli-male|simli-female)$/.test(p0 || '') ? p0 : 'male');
+  var p0 = store.get('cos_talk_persona'); $('talk-persona').value = (p0 === 'female' ? 'female' : 'male');
   $('talk-persona').addEventListener('change', function (e) { store.set('cos_talk_persona', e.target.value); });
   function talkUI(on, msg) {
     $('talk-go').textContent = on ? 'End call' : 'Start call';
@@ -1067,11 +1066,7 @@ a{color:var(--gold2)}
     keyframe_402: 'No Keyframe minutes left this month.',
     keyframe_403: 'Your Keyframe plan does not allow this face.',
     keyframe_429: 'Keyframe is busy or a call is already running. Try again shortly.',
-    keyframe_503: 'Keyframe servers are busy. Try again in a moment.',
-    no_simli_key: 'Add your Simli API key to the backend first (SIMLI_KEY in Script properties).',
-    simli_401: 'Simli refused the API key. Check SIMLI_KEY in Script properties.',
-    simli_402: 'No Simli minutes left this month.',
-    simli_429: 'Simli is busy or a call is already running. Try again shortly.'
+    keyframe_503: 'Keyframe servers are busy. Try again in a moment.'
   };
   // Reads the mood of what the avatar is saying and moves the face to match.
   var MOODS = [
@@ -1087,38 +1082,13 @@ a{color:var(--gold2)}
   function bytesToB64(u) { var s = '', n = 0x8000; for (var i = 0; i < u.length; i += n) s += String.fromCharCode.apply(null, u.subarray(i, i + n)); return btoa(s); }
   var MIC_WORKLET = 'class M extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){var c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=1600){var o=new Int16Array(this.n),k=0;for(var a of this.b)for(var j=0;j<a.length;j++){var v=Math.max(-1,Math.min(1,a[j]));o[k++]=v<0?v*32768:v*32767}this.port.postMessage(o.buffer,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor("jcos-mic",M);';
 
-  // Simli face, wrapped to behave like the Keyframe client. Gemini speaks 24 kHz PCM; Simli wants 16 kHz.
-  function simliFace(sdk, token, hooks) {
-    var cli = new sdk.SimliClient(token, $('talk-video'), $('talk-audio'), null, sdk.LogLevel.ERROR);
-    var pos = 0;
-    function to16k(u8, rate) {
-      var inp = new Int16Array(u8.buffer, u8.byteOffset, u8.length >> 1), step = rate / 16000, out = [];
-      while (pos < inp.length) { var i = Math.floor(pos), f = pos - i, b = i + 1 < inp.length ? inp[i + 1] : inp[i]; out.push(Math.round(inp[i] + (b - inp[i]) * f)); pos += step; }
-      pos -= inp.length;
-      return new Uint8Array(new Int16Array(out).buffer);
-    }
-    cli.on('speaking', function () { hooks.onAgentStateChange && hooks.onAgentStateChange('speaking'); });
-    cli.on('silent', function () { hooks.onAgentStateChange && hooks.onAgentStateChange('listening'); });
-    cli.on('stop', function () { hooks.onClose && hooks.onClose('simli_stopped'); });
-    cli.on('error', function (d) { console.warn('[talk simli]', d); });
-    return {
-      connect: function () { return cli.start(); },
-      sendAudio: function (pcm, rate) { var b = to16k(pcm, rate || 24000); for (var i = 0; i < b.length; i += 6000) cli.sendAudioData(b.subarray(i, i + 6000)); },
-      endAudioTurn: function () { pos = 0; return Promise.resolve(); },
-      interrupt: function () { try { cli.ClearBuffer(); } catch (x) {} pos = 0; return Promise.resolve(); },
-      setEmotion: function () { return Promise.resolve(); },
-      close: function () { try { cli.stop(); } catch (x) {} }
-    };
-  }
-
   function talkStart() {
     if (!cfg.url || !cfg.key) { $('talk-status').textContent = 'Connect JCOS to your backend first.'; return; }
     var conv = {dead: false, mood: 'neutral', inTurn: false, said: ''};
     talkConv = conv;
     talkUI(true, 'Getting your Chief of Staff ready…');
     var mods;
-    var isSimli = /^simli-/.test($('talk-persona').value);
-    Promise.all([import(isSimli ? SIMLI_SDK : KF_SDK), import(GENAI_SDK),
+    Promise.all([import(KF_SDK), import(GENAI_SDK),
       navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}})
     ]).then(function (r) {
       mods = r; conv.mic = r[2];
@@ -1130,7 +1100,8 @@ a{color:var(--gold2)}
       var kfl = mods[0], genai = mods[1], k = res.keyframe, g = res.gemini;
       $('talk-status').textContent = res.name + ' is joining…';
       // Face
-      var hooks = {
+      var face = kfl.createClient({
+        serverUrl: k.serverUrl, participantToken: k.participantToken, agentIdentity: k.agentIdentity,
         onVideoTrack: function (t) { $('talk-video').srcObject = new MediaStream([t]); },
         onAudioTrack: function (t) { $('talk-audio').srcObject = new MediaStream([t]); },
         onAgentStateChange: function (st) {
@@ -1144,9 +1115,7 @@ a{color:var(--gold2)}
         },
         onClose: function (why) { if (!conv.dead) talkStop('Call ended' + (why && why !== 'client_initiated' ? ' (' + why + ').' : '.')); },
         onError: function (e) { console.warn('[talk face]', e); }
-      };
-      var face = res.simli ? simliFace(kfl, res.simli.sessionToken, hooks)
-        : kfl.createClient(Object.assign({serverUrl: k.serverUrl, participantToken: k.participantToken, agentIdentity: k.agentIdentity}, hooks));
+      });
       conv.face = face;
       function setMood(m) { if (m && m !== conv.mood) { conv.mood = m; face.setEmotion(m).catch(function () {}); } }
       function endTurn() { if (conv.inTurn) { conv.inTurn = false; face.endAudioTurn().catch(function () {}); } }
@@ -1189,9 +1158,9 @@ a{color:var(--gold2)}
                   if (p.inlineData && p.inlineData.data) {
                     var pcm = b64ToBytes(p.inlineData.data);
                     var rate = Number(((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000);
-                    if (!res.simli && rate !== 24000 && kfl.resamplePcm) pcm = kfl.resamplePcm(pcm, rate, 24000);
+                    if (rate !== 24000 && kfl.resamplePcm) pcm = kfl.resamplePcm(pcm, rate, 24000);
                     if (!conv.firstAudioAt) conv.firstAudioAt = Date.now();
-                    conv.inTurn = true; face.sendAudio(pcm, rate);
+                    conv.inTurn = true; face.sendAudio(pcm);
                   }
                 });
                 if (sc.outputTranscription && sc.outputTranscription.text) {
@@ -1229,7 +1198,7 @@ a{color:var(--gold2)}
     }).catch(function (e) {
       if (conv.dead && e && e.message === 'cancelled') return;
       var m = e && e.message, n = e && e.name;
-      var msg = TALK_ERRORS[m] || (/^(keyframe|simli)_/.test(m || '') ? (/^simli/.test(m) ? 'Simli' : 'Keyframe') + ' error (' + m + (e.detail ? ': ' + (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail)).slice(0, 120) : '') + ').' :
+      var msg = TALK_ERRORS[m] || (/^keyframe_/.test(m || '') ? 'Keyframe error (' + m + (e.detail ? ': ' + (typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail)).slice(0, 120) : '') + ').' :
         /^gemini_token_/.test(m || '') ? 'Gemini would not open a live voice (' + m + ').' :
         n === 'NotAllowedError' ? 'Allow the microphone for JCOS, then try again.' :
         'Could not start the call: ' + (m || n || 'unknown error'));
