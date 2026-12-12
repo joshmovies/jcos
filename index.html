@@ -1075,7 +1075,7 @@ a{color:var(--gold2)}
     b.addEventListener('click', function () {
       document.querySelectorAll('.mode button').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
       $('m-chat-pane').hidden = b.dataset.m !== 'chat'; $('m-handoff-pane').hidden = b.dataset.m !== 'handoff'; $('m-talk-pane').hidden = b.dataset.m !== 'talk';
-      if (b.dataset.m !== 'talk') talkStop();
+      if (b.dataset.m !== 'talk') talkStop(); else talkWarm();
     });
   });
   renderChat();
@@ -1095,7 +1095,47 @@ a{color:var(--gold2)}
     if (msg) $('talk-status').textContent = msg;
   }
   function talkNote(t) { var li = document.createElement('p'); li.className = 'talk-note'; li.textContent = t; $('talk-log').prepend(li); }
+  // ---------- Faster joining: warm the backend briefing and the call code before the call ----------
+  var talkWarmAt = 0, ring = null;
+  function talkPreload() {
+    var kind = ($('talk-persona').value.match(/^(simli|anam)-/) || [])[1];
+    import(kind === 'simli' ? SIMLI_SDK : kind === 'anam' ? ANAM_SDK : KF_SDK).catch(function () {});
+    import(GENAI_SDK).catch(function () {});
+  }
+  function talkWarm() {
+    talkPreload();
+    if (!cfg.url || !cfg.key || Date.now() - talkWarmAt < 600000) return;
+    talkWarmAt = Date.now();
+    api('POST', {action: 'talkWarm'}).catch(function () {});
+  }
+  // A soft phone ring while the avatar joins, so the wait feels like a call connecting.
+  function ringStart() {
+    ringStop();
+    try {
+      var ac = new (window.AudioContext || window.webkitAudioContext)();
+      var beep = function () {
+        [0, 0.6].forEach(function (t) {
+          var g = ac.createGain(), at = ac.currentTime + t;
+          g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.1, at + 0.03);
+          g.gain.setValueAtTime(0.1, at + 0.37); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.4); g.connect(ac.destination);
+          [400, 450].forEach(function (f) { var o = ac.createOscillator(); o.frequency.value = f; o.connect(g); o.start(at); o.stop(at + 0.42); });
+        });
+      };
+      beep(); ring = {ac: ac, iv: setInterval(beep, 3000)};
+    } catch (x) {}
+  }
+  function ringStop() { if (!ring) return; clearInterval(ring.iv); try { ring.ac.close(); } catch (x) {} ring = null; }
+  function talkJoinTiming(conv) {
+    var t = $('talk-timing'), f = function (a, b) { return ((b - a) / 1000).toFixed(1) + 's'; };
+    if (!conv.liveAt) return;
+    t.hidden = false;
+    t.textContent = 'Joining took ' + f(conv.t0, conv.liveAt) + ' (app ' + f(conv.t0, conv.appAt) + ', backend ' + f(conv.appAt, conv.passAt) + ', connect ' + f(conv.passAt, conv.liveAt) + ')' +
+      (conv.greetAt ? '. First words ' + f(conv.liveAt, conv.greetAt) + ' later.' : '.');
+  }
+  setTimeout(function () { if (cfg.url && cfg.key) talkPreload(); }, 2500);
+
   function talkStop(msg) {
+    ringStop();
     clearTimeout(talkTimer);
     var c = talkConv; talkConv = null;
     if (c) {
@@ -1191,7 +1231,8 @@ a{color:var(--gold2)}
 
   function talkStart() {
     if (!cfg.url || !cfg.key) { $('talk-status').textContent = 'Connect JCOS to your backend first.'; return; }
-    var conv = {dead: false, mood: 'neutral', inTurn: false, said: '', log: [], checkin: talkCheckin};
+    var conv = {dead: false, mood: 'neutral', inTurn: false, said: '', log: [], checkin: talkCheckin, t0: Date.now()};
+    ringStart();
     talkCheckin = '';
     talkConv = conv;
     talkUI(true, 'Getting your Chief of Staff ready…');
@@ -1200,12 +1241,13 @@ a{color:var(--gold2)}
     Promise.all([import(kind === 'simli' ? SIMLI_SDK : kind === 'anam' ? ANAM_SDK : KF_SDK), import(GENAI_SDK),
       navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1}})
     ]).then(function (r) {
-      mods = r; conv.mic = r[2];
+      mods = r; conv.mic = r[2]; conv.appAt = Date.now();
       if (conv.dead) throw new Error('cancelled');
       return api('POST', {action: 'talkSession', data: {face: $('talk-persona').value, checkin: conv.checkin}});
     }).then(function (res) {
       if (conv.dead) throw new Error('cancelled');
       if (!res || !res.ok) { var e = new Error((res && res.error) || 'session_failed'); e.detail = res && res.detail; throw e; }
+      conv.passAt = Date.now();
       var kfl = mods[0], genai = mods[1], k = res.keyframe, g = res.gemini;
       $('talk-status').textContent = res.name + ' is joining…'; conv.name = res.name;
       function note(who, t) { var l = conv.log[conv.log.length - 1]; if (l && l.who === who) l.text += t; else conv.log.push({who: who, text: t}); }
@@ -1247,11 +1289,9 @@ a{color:var(--gold2)}
           });
         });
       }
-      return face.connect().then(function () {
-        if (conv.dead) throw new Error('cancelled');
-        // Voice and brain
-        var ai = new genai.GoogleGenAI({apiKey: g.token, httpOptions: {apiVersion: 'v1alpha'}});
-        return ai.live.connect({
+      // Face, voice and brain connect at the same time (saves about a second).
+      var ai = new genai.GoogleGenAI({apiKey: g.token, httpOptions: {apiVersion: 'v1alpha'}});
+      return Promise.all([face.connect(), ai.live.connect({
           model: g.model,
           config: {
             // Prompt, voice and tools are locked into the token by the backend.
@@ -1272,6 +1312,7 @@ a{color:var(--gold2)}
                     var rate = Number(((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000);
                     if (!res.simli && !res.anam && rate !== 24000 && kfl.resamplePcm) pcm = kfl.resamplePcm(pcm, rate, 24000);
                     if (!conv.firstAudioAt) conv.firstAudioAt = Date.now();
+                    if (!conv.greetAt && conv.liveAt) { conv.greetAt = Date.now(); talkJoinTiming(conv); }
                     conv.inTurn = true; face.sendAudio(pcm, rate);
                   }
                 });
@@ -1292,7 +1333,10 @@ a{color:var(--gold2)}
         }).then(function (live) {
           conv.live = live;
           return live;
-        });
+        })
+      ]).then(function (both) {
+        if (conv.dead) throw new Error('cancelled');
+        return both[1];
       }).then(function (live) {
         // Microphone → Gemini (16 kHz PCM)
         var ctx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 16000});
@@ -1303,6 +1347,7 @@ a{color:var(--gold2)}
           node.port.onmessage = function (ev) { if (!conv.dead && !(conv.micPausedUntil > Date.now())) live.sendRealtimeInput({audio: {data: bytesToB64(new Uint8Array(ev.data)), mimeType: 'audio/pcm;rate=16000'}}); };
           src.connect(node);
           $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
+          ringStop(); conv.liveAt = Date.now(); talkJoinTiming(conv);
           if (ctx.state !== 'running') {
             ctx.resume().catch(function () {});
             setTimeout(function () { if (!conv.dead && ctx.state !== 'running') $('talk-status').textContent = 'Tap anywhere on the screen so ' + (conv.name || 'your Chief of Staff') + ' can hear you.'; }, 1500);
