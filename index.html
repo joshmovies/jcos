@@ -294,7 +294,7 @@ a{color:var(--gold2)}
     <div id="m-chat-pane">
       <div class="chat" id="chat" aria-live="polite"></div>
       <div class="chips" id="chips">
-        <button>What should I do next?</button><button>How far am I from ₦2m?</button><button>Plan my afternoon</button><button>What's overdue?</button>
+        <button>What should I do next?</button><button>How far am I from ₦500k?</button><button>Plan my afternoon</button><button>What's overdue?</button>
       </div>
       <form class="composer" id="f-chat">
         <textarea name="text" rows="1" placeholder="Message your Chief of Staff"></textarea>
@@ -347,9 +347,9 @@ a{color:var(--gold2)}
   <!-- METRICS -->
   <section class="view" id="v-metrics">
     <div class="card hero">
-      <p class="label">Pace to ₦2m</p>
+      <p class="label">Pace to ₦500k</p>
       <div id="m-chart"></div>
-      <p class="sub">Gold: earned. Dashed: the even pace to ₦500,000 by 22 December.</p>
+      <p class="sub">Gold: earned. Dashed: the even pace to ₦500,000 from the 14 December reset to 22 December.</p>
     </div>
     <div class="card">
       <p class="label">Wins · last 7 days</p>
@@ -448,7 +448,7 @@ a{color:var(--gold2)}
 <script>
 (function () {
   'use strict';
-  var GOAL = 500000, START = Date.UTC(2026, 11, 2), DAYS = 21,
+  var GOAL = 500000, START = Date.UTC(2026, 11, 2), DAYS = 21, END = '2026-12-22', RESET = '2026-12-14',
     // Fallback only. The countdown normally reads open rows in the Tasks sheet whose Task starts with "Launch"
     // and whose Due is a date (YYYY-MM-DD). A time in the task name such as "7pm" or "7:30pm" sets the hour.
     LAUNCHES = [
@@ -564,7 +564,9 @@ a{color:var(--gold2)}
     for (var i = 0; i < DAYS; i++) {
       var d = new Date(START + i * 864e5).toISOString().slice(0, 10);
       var earned = d <= today ? D.income.filter(function (r) { return String(r.Date) <= d; }).reduce(function (s, r) { return s + (Number(r['Amount (₦)']) || 0); }, 0) : null;
-      out.push({date: d, earned: earned, pace: Math.round(GOAL * (i + 1) / DAYS)});
+      // Pace runs from the 14 Dec target reset to END, so the line matches the current ₦500,000 goal.
+      var rs = Date.parse(RESET), span = Math.round((Date.parse(END) - rs) / 864e5) + 1, k = Math.round((Date.parse(d) - rs) / 864e5) + 1;
+      out.push({date: d, earned: earned, pace: k < 1 ? 0 : Math.round(GOAL * Math.min(k, span) / span)});
     }
     return out;
   }
@@ -626,8 +628,10 @@ a{color:var(--gold2)}
     var pct = Math.min(100, earned / GOAL * 100);
     requestAnimationFrame(function () { $('t-bar').style.width = pct + '%'; $('t-arc').setAttribute('stroke-dashoffset', 276.46 * (1 - pct / 100)); });
     countUp($('t-pct'), pct, function (n) { return Math.round(n) + '%'; });
-    $('t-perday').textContent = S['Needed per day'] ? naira(String(S['Needed per day']).replace(/[^0-9.]/g, '')) : '—';
-    $('t-days').textContent = S['Days left'] ? String(S['Days left']).replace(/[^0-9]/g, '') : '—';
+    // Worked out here from GOAL and END, not read from the backend, so a target change never leaves an old figure behind.
+    var daysLeft = Math.max(0, Math.round((Date.parse(END) - Date.parse(today)) / 864e5) + 1), remaining = Math.max(0, GOAL - earned);
+    $('t-perday').textContent = daysLeft ? naira(Math.ceil(remaining / daysLeft)) : '—';
+    $('t-days').textContent = String(daysLeft);
     var pr = paceRows(), cur = pr.filter(function (r) { return r.date <= today; }).pop() || pr[0];
     var flag = $('t-flag'); flag.hidden = false;
     if (earned >= cur.pace) { flag.className = 'flag ok'; flag.textContent = 'On track with the pace line'; }
