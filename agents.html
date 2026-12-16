@@ -37,6 +37,17 @@ h1{font-size:24px;margin:4px 0}
 .stat b{display:block;font-size:20px;color:var(--gold)}
 .stat span{font-size:11px;color:var(--muted)}
 .r{display:grid;grid-template-columns:110px 1fr;gap:8px;border-top:1px solid var(--line);padding:8px 0;font-size:13.5px;line-height:1.45}.r b{color:var(--gold);font-weight:600}
+.now{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 14px;margin-top:12px}
+.now h3{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-weight:600;padding:8px 0 4px;display:flex;justify-content:space-between;gap:8px}
+.now h3 small{letter-spacing:0;text-transform:none;color:var(--muted);font-weight:400}
+.nr{display:grid;grid-template-columns:22px 1fr auto;gap:4px 10px;align-items:start;border-top:1px solid var(--line);padding:9px 0;cursor:pointer}
+.nr:first-of-type{border-top:0}
+.nr i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:700;color:#14110d;margin-top:1px}
+.nr b{font-size:13.5px;font-weight:600}
+.nr span.h{grid-column:2/4;font-size:13px;color:var(--muted);line-height:1.4;margin-top:-2px}
+.st{font-size:11px;border-radius:20px;padding:2px 8px;white-space:nowrap;border:1px solid currentColor}
+.live.needs{color:#f08a5d}.live.needs:before{background:#f08a5d;animation:none}.live.standby,.live.scheduled{color:var(--muted)}.live.standby:before,.live.scheduled:before{background:var(--muted);animation:none}
+.st.working{color:#7fd49a}.st.needs{color:#f08a5d}.st.done{color:#d4a84b}.st.standby{color:#a99b85}.st.scheduled{color:#7aa7e0}
 footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px;line-height:1.6}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -53,6 +64,8 @@ footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px;line-
 <div class="legend" id="legend"></div>
 
 <div id="panel"></div>
+
+<div class="now" id="now" hidden><h3>Right now <small id="now-at"></small></h3><div id="now-list"></div></div>
 
 <div class="stats">
 <div class="stat"><b>16</b><span>Agents</span></div>
@@ -137,16 +150,40 @@ const D={
 "15":["Active","Reviewed the latest post before publishing.","Checking every draft written in your name.","Keep rules in one place so nothing gets missed."]
 };
 const P=document.getElementById('panel');
+let LIVE=null;
+const SC={'Working':'working','Needs you':'needs','Done':'done','Standby':'standby','Scheduled':'scheduled'};
+const SCOL={working:'#5fbf7a',needs:'#f08a5d',done:'#d4a84b',standby:'#a99b85',scheduled:'#7aa7e0'};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const badges=A.map((a,i)=>{const c=nodes[i].querySelector('circle.c');const b=el('circle',{cx:+c.getAttribute('cx')+10,cy:+c.getAttribute('cy')-10,r:4.2,stroke:'#14110d','stroke-width':1.5,fill:'none',opacity:0},nodes[i]);return b});
+function paintLive(){
+ if(!LIVE)return;
+ A.forEach((a,i)=>{const s=LIVE[a[0]];if(!s)return;const k=SC[s[0]]||'standby';badges[i].setAttribute('fill',SCOL[k]);badges[i].setAttribute('opacity',1)});
+ const list=document.getElementById('now-list');
+ list.innerHTML=A.map((a,i)=>{const s=LIVE[a[0]]||[D[a[0]][0],D[a[0]][2]];const k=SC[s[0]]||'standby';
+  return `<div class="nr" data-i="${i}"><i style="background:${G[a[3]][1]}">${a[0]}</i><b>${esc(a[2])}</b><span class="st ${k}">${esc(s[0])}</span><span class="h">${esc(s[1])}</span></div>`}).join('');
+ list.querySelectorAll('.nr').forEach(r=>r.onclick=()=>{clearInterval(timer);show(+r.dataset.i);window.scrollTo({top:0,behavior:'smooth'})});
+ document.getElementById('now').hidden=false;
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==location.origin||!e.data||e.data.type!=='jcos-status')return;
+ LIVE=e.data.status;
+ const at=e.data.at?new Date(e.data.at):null;
+ document.getElementById('now-at').textContent=at&&!isNaN(at)?'updated '+at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Lagos'}):'';
+ paintLive();show(cur);
+});
+let cur=-1;
 const row=(k,v)=>`<div class="r"><b>${k}</b><span>${v}</span></div>`;
 function show(i){
+ cur=i;
  nodes.forEach(g=>g.classList.remove('sel'));hub.classList.remove('sel');
  if(i<0){hub.classList.add('sel');
-  P.innerHTML=`<div class="pt"><h2>Chief of Staff</h2><span class="live">Active</span></div><p>The main agent. It reads your rules and priorities, sends every job to the right specialist, checks the work and reports back to you.</p><p class="m">Morning briefing, weekly review and any direct request start here.</p><span class="sch">Always on</span>`;return}
- const a=A[i],d=D[a[0]];nodes[i].classList.add('sel');
- P.innerHTML=`<div class="pt"><h2>${a[0]} · ${a[2]}</h2><span class="live">${d[0]}</span></div><div class="g">${G[a[3]][0]}</div><p>${a[4]}</p>${row('Status',d[0]+' · '+a[5])}${row('Last activity',d[1])}${row('Ongoing',d[2])}${row('Recommendation',d[3])}`;
+  const hl=LIVE&&LIVE.hub;
+  P.innerHTML=`<div class="pt"><h2>Chief of Staff</h2><span class="live ${hl?SC[hl[0]]||'':''}">${hl?esc(hl[0]):'Active'}</span></div><p>The main agent. It reads your rules and priorities, sends every job to the right specialist, checks the work and reports back to you.</p>${hl?row('Right now',esc(hl[1])):''}<p class="m">Morning briefing, weekly review and any direct request start here.</p><span class="sch">Always on</span>`;return}
+ const a=A[i],d=D[a[0]],lv=LIVE&&LIVE[a[0]];nodes[i].classList.add('sel');
+ P.innerHTML=`<div class="pt"><h2>${a[0]} · ${a[2]}</h2><span class="live ${lv?SC[lv[0]]||'':''}">${lv?esc(lv[0]):d[0]}</span></div><div class="g">${G[a[3]][0]}</div><p>${a[4]}</p>${lv?row('Right now',esc(lv[1])):''}${row('Runs',a[5])}${lv?'':row('Last activity',d[1])}${row('Ongoing',d[2])}${row('Recommendation',d[3])}`;
 }
 show(-1);
-let auto=0,timer=setInterval(()=>{show(auto);auto=(auto+1)%n},3500);
+let auto=0;var timer;timer=setInterval(()=>{show(auto);auto=(auto+1)%n},3500);
 svg.addEventListener('click',()=>clearInterval(timer),{once:true});
 }
 </script>

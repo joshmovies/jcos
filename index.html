@@ -198,6 +198,16 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 a{color:var(--gold2)}
 .setup p{color:var(--mut);font-size:14px}
+/* Money privacy: anything marked data-money hides while locked */
+body.mlocked [data-money]{display:none!important}
+body:not(.mlocked) .mlock-only{display:none!important}
+.mlock-card{display:flex;align-items:center;gap:12px}
+.mlock-card .lk{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(212,167,63,.12);color:var(--gold2);font-size:18px}
+.mlock-card p{margin:0}
+.pin{position:fixed;inset:0;z-index:60;background:rgba(10,8,5,.78);display:grid;place-items:center;padding:20px}
+.pin[hidden]{display:none}
+.pin .card{width:100%;max-width:340px;margin:0}
+.pin input{font-size:24px;letter-spacing:.4em;text-align:center}
 </style>
 </head>
 <body>
@@ -230,7 +240,8 @@ a{color:var(--gold2)}
 
   <!-- TODAY -->
   <section class="view" id="v-today">
-    <div class="card hero">
+    <div class="card mlock-card mlock-only"><span class="lk">🔒</span><div style="flex:1"><p class="label" style="margin:0">Money</p><p class="sub" style="margin:2px 0 0">Private. Locked with your code.</p></div><button class="abtn pri" type="button" data-unlock>Unlock</button></div>
+    <div class="card hero" data-money>
       <div class="hero-row"><div class="hero-main">
       <p class="label">Earned towards ₦500,000</p>
       <div class="big serif" id="t-earned">—</div>
@@ -261,7 +272,7 @@ a{color:var(--gold2)}
       <ul class="list" id="t-apps"></ul>
       <p class="sub" style="margin:8px 0 0">Approve sends your yes to the next opportunity run. Email ones become Gmail drafts for you to send.</p>
     </div>
-    <div class="card" id="t-install" hidden>
+    <div class="card" id="t-install" data-money hidden>
       <p class="label">Using JCOS from your home screen?</p>
       <p class="sub" style="margin:0 0 10px">Your home-screen app keeps its own login. Copy this code, open JCOS from the home screen and paste it there.</p>
       <div class="acts"><button class="abtn pri" id="copy-login-2" type="button">Copy login code</button></div>
@@ -299,7 +310,7 @@ a{color:var(--gold2)}
     <div id="m-chat-pane">
       <div class="chat" id="chat" aria-live="polite"></div>
       <div class="chips" id="chips">
-        <button>What should I do next?</button><button>How far am I from ₦500k?</button><button>Plan my afternoon</button><button>What's overdue?</button>
+        <button>What should I do next?</button><button data-money>How far am I from ₦500k?</button><button>Plan my afternoon</button><button>What's overdue?</button>
       </div>
       <form class="composer" id="f-chat">
         <textarea name="text" rows="1" placeholder="Message your Chief of Staff"></textarea>
@@ -355,7 +366,8 @@ a{color:var(--gold2)}
 
   <!-- METRICS -->
   <section class="view" id="v-metrics">
-    <div class="card hero">
+    <div class="card mlock-card mlock-only"><span class="lk">🔒</span><div style="flex:1"><p class="label" style="margin:0">Pace and payments</p><p class="sub" style="margin:2px 0 0">Private. Locked with your code.</p></div><button class="abtn pri" type="button" data-unlock>Unlock</button></div>
+    <div class="card hero" data-money>
       <p class="label">Pace to ₦500k</p>
       <div id="m-chart"></div>
       <p class="sub">Gold: earned. Dashed: the even pace to ₦500,000 from the 14 December reset to 22 December.</p>
@@ -363,7 +375,7 @@ a{color:var(--gold2)}
     <div class="card">
       <p class="label">Wins · last 7 days</p>
       <div class="wins">
-        <div><b id="w-money">—</b><span>money in</span></div>
+        <div data-money><b id="w-money">—</b><span>money in</span></div>
         <div><b id="w-posts">—</b><span>posts</span></div>
         <div><b id="w-opps">—</b><span>opportunities</span></div>
       </div>
@@ -384,7 +396,7 @@ a{color:var(--gold2)}
       <div id="k-week"></div>
       <p class="sub">Green days hit the target of 4.</p>
     </div>
-    <div class="card">
+    <div class="card" data-money>
       <p class="label">Recent payments</p>
       <ul class="list" id="k-income"></ul>
     </div>
@@ -402,7 +414,7 @@ a{color:var(--gold2)}
   <!-- ADD -->
   <section class="view" id="v-add">
     <div class="tabs" role="tablist">
-      <button role="tab" aria-selected="true" data-t="f-pay">Payment</button>
+      <button role="tab" aria-selected="true" data-t="f-pay" data-money>Payment</button>
       <button role="tab" aria-selected="false" data-t="f-post">Post</button>
       <button role="tab" aria-selected="false" data-t="f-task">Task</button>
     </div>
@@ -430,7 +442,12 @@ a{color:var(--gold2)}
     </div>
     <div class="card">
       <p class="label">Settings</p>
-      <p class="sub">Connected to your Google Sheets. <a href="#" id="copy-login">Copy login code</a> · <a href="#" id="disconnect">Disconnect this phone</a></p>
+      <p class="sub">Connected to your Google Sheets.<span data-money> <a href="#" id="copy-login">Copy login code</a> · <a href="#" id="disconnect">Disconnect this phone</a></span></p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
+        <span>Money privacy</span>
+        <span style="display:flex;gap:6px"><button class="abtn" type="button" id="mlock-set">Set code</button><button class="abtn" type="button" id="mlock-now" hidden>Lock now</button><button class="abtn" type="button" id="mlock-off" hidden>Turn off</button></span>
+      </div>
+      <p class="sub" id="mlock-msg" style="margin-top:6px">Hide your target, earnings, payments and login code behind a code. They lock again every time JCOS is closed or left for a minute.</p>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px">
         <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="snd-on"> Notification sounds</label>
         <button class="abtn" type="button" id="snd-test">Test</button>
@@ -443,6 +460,18 @@ a{color:var(--gold2)}
       <p class="sub" id="push-msg" style="margin-top:6px">Check-ins pop up on your iPhone even when JCOS is closed. Tapping one opens JCOS on the Talk tab.</p>
     </div>
   </section>
+</div>
+
+<div class="pin" id="pin" hidden role="dialog" aria-modal="true" aria-labelledby="pin-t">
+  <form class="card" id="f-pin">
+    <h2 class="serif" id="pin-t" style="font-size:22px;margin-bottom:6px">Enter code</h2>
+    <p class="sub" id="pin-sub" style="margin-bottom:12px">Unlocks your money screens until JCOS is closed.</p>
+    <input name="code" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="Code" required>
+    <input name="code2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="Repeat code" placeholder="Repeat code" hidden style="margin-top:8px">
+    <p class="msg" id="m-pin"></p>
+    <div class="acts" style="justify-content:space-between"><button class="abtn" type="button" id="pin-cancel">Cancel</button><button class="abtn pri" type="submit" id="pin-ok">Unlock</button></div>
+    <p class="sub" style="margin:12px 0 0"><a href="#" id="pin-forgot">Forgot code?</a></p>
+  </form>
 </div>
 
 <nav class="nav" id="nav" hidden>
@@ -494,6 +523,14 @@ a{color:var(--gold2)}
   var cfg = {url: store.get('cos_url'), key: store.get('cos_key')};
   var D = null, askFilter = 'all';
   var $ = function (id) { return document.getElementById(id); };
+  var latestPost = null;
+  var MONEY_RX = /₦|naira|\btarget\b|\bearn|income|payment|\bpaid\b|\b\d+\s?k\b|\b500k\b|\bmoney\b|\bpace\b/i;
+  var mlock = {
+    hash: function () { return store.get('cos_mlock'); },
+    open: function () { try { return sessionStorage.getItem('cos_munlock') === '1'; } catch (e) { return false; } },
+    setOpen: function (v) { try { if (v) sessionStorage.setItem('cos_munlock', '1'); else sessionStorage.removeItem('cos_munlock'); } catch (e) {} },
+    locked: function () { return !!mlock.hash() && !mlock.open(); }
+  };
   var naira = function (n) { return '₦' + Math.round(Number(n) || 0).toLocaleString('en-GB'); };
   var short = function (n) { n = Number(n) || 0; return n >= 1e6 ? '₦' + (n / 1e6).toFixed(n % 1e6 ? 2 : 0).replace(/\.?0+$/, '') + 'm' : n >= 1e3 ? '₦' + Math.round(n / 1e3) + 'k' : '₦' + n; };
   var lagos = function (d) { return (d || new Date()).toLocaleDateString('en-CA', {timeZone: 'Africa/Lagos'}); };
@@ -549,6 +586,7 @@ a{color:var(--gold2)}
   function loadBlog() {
     fetch('https://blog.joshuaediale.com/posts.json', {cache: 'no-store'}).then(function (r) { return r.json(); }).then(function (list) {
       if (!list || !list.length) return;
+      latestPost = list[0]; postAgents();
       var today = lagos(), todays = list.filter(function (x) { return x.date === today; }).slice(0, 6);
       var show = todays.length ? todays : [list[0]];
       var box = $('t-blog'), card = $('t-blog-card'); box.replaceChildren(); card.hidden = false;
@@ -629,6 +667,48 @@ a{color:var(--gold2)}
     });
     return b;
   }
+  // ---------- Agents map: one live hint per agent ----------
+  // Worked out from the same data the app already has, then sent to the map (agents.html). Counts only, never amounts.
+  function agentStatus() {
+    var today = lagos(), out = {}, x = D || {};
+    var tasks = x.tasks || [], open = tasks.filter(function (t) { return String(t.Status).toLowerCase() !== 'done'; });
+    var due = function (t) { return isDate(t.Due) && t.Due <= today; }, late = open.filter(function (t) { return isDate(t.Due) && t.Due < today; });
+    var pl = function (n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); };
+    var dow = new Date().toLocaleDateString('en-GB', {timeZone: 'Africa/Lagos', weekday: 'short'});
+    var inbox = (x.inbox || []).filter(function (r) { return !/^Done/.test(r.Status || ''); });
+    out['01'] = inbox.length ? ['Needs you', pl(inbox.length, 'email') + ' sorted and waiting for you'] : ['Working', 'Watching the inbox every 5 minutes. All clear.'];
+    var todayN = open.filter(function (t) { return due(t) || /^Daily/i.test(t.Due || '') || String(t.Priority) === '1'; }).length;
+    out['02'] = ['Done', 'Today\'s plan is set: ' + pl(todayN, 'priority', 'priorities') + '.'];
+    out['03'] = late.length ? ['Working', 'Chasing ' + pl(late.length, 'overdue task') + '.'] : ['Working', 'Nothing overdue. Following up open promises.'];
+    out['04'] = ['Working', mlock.locked() ? 'Tracking income against the target. Figures are private.' : 'Tracking income against the target.'];
+    var apps = (x.opps || []).filter(function (o) { return /^draft ready/i.test(o.Status || ''); }).length;
+    var runs = ['Sun', 'Mon', 'Wed', 'Fri'], runToday = runs.indexOf(dow) >= 0;
+    out['05'] = apps ? ['Needs you', pl(apps, 'application') + ' drafted, waiting for your yes.'] : runToday ? ['Working', 'Search day today. Looking for new openings.'] : ['Scheduled', 'Next search on the next run day (Sun, Mon, Wed or Fri).'];
+    var ins = x.instructions || [];
+    var research = ins.filter(function (r) { return /research/i.test(r.Type || '') && !/done/i.test(r.Status || ''); }).length;
+    out['13'] = research ? ['Working', pl(research, 'research job') + ' in the queue (runs 1:10pm).'] : ['Standby', 'Queue empty. Ready for the next question.'];
+    var rep = (x.reports || []), music = rep.filter(function (r) { return /music/i.test((r.title || '') + ' ' + (r.kind || '')); })[0];
+    out['07'] = music ? ['Done', 'Latest digest: ' + music.title + '.'] : ['Scheduled', 'Next digest on its 3-a-week schedule.'];
+    var cc = (x.content || []).filter(function (c) { return String(c.Date) === today; }), posted = cc.filter(function (c) { return /posted/i.test(c.Status || ''); }).length;
+    out['06'] = cc.length ? [posted === cc.length ? 'Done' : 'Working', posted + ' of ' + pl(cc.length, 'piece') + ' posted today.'] : ['Standby', 'Nothing planned for today yet.'];
+    var ven = function (rx) { return open.filter(function (t) { return rx.test(t.Venture || ''); }).length; };
+    [['08', /AI Assist|DFY/i, 'client task'], ['09', /Doers|Execute/i, 'programme task'], ['10', /JEMI/i, 'music task'], ['11', /Pledge/i, 'follow-up']].forEach(function (v) {
+      var n = ven(v[1]); out[v[0]] = n ? ['Working', pl(n, v[2]) + ' open.'] : ['Standby', 'Nothing open right now.'];
+    });
+    out['12'] = ['Standby', 'Files reports as they come in.'];
+    if (latestPost) out['14'] = latestPost.date === today ? ['Done', 'Published today: ' + latestPost.title + '.'] : ['Working', 'Researching the next post. Last: ' + latestPost.title + '.'];
+    out['16'] = ['Scheduled', 'Next Music Theory lesson goes out on its daily slot.'];
+    out['15'] = ['Working', 'Checking every draft written in your name.'];
+    var needs = ins.filter(function (r) { return /needs/i.test(r.Status || ''); }).length, waiting = ins.filter(function (r) { return /new|progress/i.test(r.Status || ''); }).length;
+    out.hub = needs ? ['Needs you', pl(needs, 'item') + ' waiting for your answer.'] : waiting ? ['Working', pl(waiting, 'hand-off') + ' queued for the next run (6:40am).'] : ['Working', 'All hand-offs cleared.'];
+    return out;
+  }
+  function postAgents() {
+    var f = $('agents-frame'); if (!f || !f.contentWindow || !D) return;
+    try { f.contentWindow.postMessage({type: 'jcos-status', status: agentStatus(), at: D.fetched || ''}, location.origin); } catch (e) {}
+  }
+  $('agents-frame').addEventListener('load', postAgents);
+
   function render() {
     if (!D) return;
     var today = lagos(), S = D.summary || {};
@@ -796,7 +876,7 @@ a{color:var(--gold2)}
       tx.append(a, el('small', '', r.kind + ' · ' + when(r.modified))); li.append(tx); ul.append(li);
     });
 
-    renderAsk(); renderMetrics();
+    renderAsk(); renderMetrics(); postAgents();
   }
 
   function renderAsk() {
@@ -1054,6 +1134,7 @@ a{color:var(--gold2)}
   function bubble(m, animate) {
     var long = String(m.text || '').length > 280 || (String(m.text || '').match(/\n/g) || []).length > 5;
     var b = el('div', 'bub ' + (m.role === 'me' ? 'me' : 'ai') + (m.err ? ' err' : '') + (long ? ' fold' : ''));
+    if (m.role && MONEY_RX.test(String(m.text || '')) && !m.lockNote) b.setAttribute('data-money', '');
     b.append(el('span', 'bt', m.text));
     if (long) {
       var mb = el('button', 'more', 'Show more'); mb.type = 'button';
@@ -1073,6 +1154,7 @@ a{color:var(--gold2)}
   function scrollDown() { window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'}); }
   function sendChat(text) {
     text = String(text || '').trim(); if (!text) return;
+    if (mlock.locked() && MONEY_RX.test(text)) { bubble({role: 'ai', lockNote: true, text: 'Money questions are locked. Unlock with your code first.'}, true); scrollDown(); return; }
     var me = {role: 'me', text: text}; chatLog.push(me); bubble(me, true); $('chips').hidden = true;
     var typing = el('div', 'typing'); typing.append(el('i'), el('i'), el('i')); $('chat').append(typing); scrollDown();
     var btn = $('f-chat').querySelector('.send'); btn.disabled = true;
@@ -1548,7 +1630,73 @@ a{color:var(--gold2)}
       store.set('cos_url', s.u); store.set('cos_key', s.k); D = r; store.set('cos_cache', JSON.stringify(r)); start();
     }).catch(function (e) { cfg = {url: null, key: null}; alertMsg('m-code', e.message === 'bad_key' ? 'That login code has an old access key. Copy a fresh one.' : 'Could not connect. Check your internet and try again.', true); });
   });
-  $('disconnect').addEventListener('click', function (ev) { ev.preventDefault(); ['cos_url', 'cos_key', 'cos_cache'].forEach(store.del); location.reload(); });
+  $('disconnect').addEventListener('click', function (ev) { ev.preventDefault(); ['cos_url', 'cos_key', 'cos_cache', 'cos_mlock'].forEach(store.del); location.reload(); });
+
+  // ---------- Money privacy (code lock) ----------
+  // Target, earnings, payments, the Payment form and the login code are marked data-money and hide while locked.
+  // Only a salted SHA-256 hash of the code is kept, on this phone. Unlocking lasts until JCOS is closed
+  // or left in the background for more than a minute.
+  function sha(t) {
+    var data = new TextEncoder().encode('jcos-money:' + t);
+    return crypto.subtle.digest('SHA-256', data).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
+  function applyLock() {
+    var locked = mlock.locked(), has = !!mlock.hash();
+    document.body.classList.toggle('mlocked', locked);
+    if (locked) { var pay = document.querySelector('.tabs button[data-t="f-pay"]'); if (pay && pay.getAttribute('aria-selected') === 'true') document.querySelector('.tabs button[data-t="f-post"]').click(); }
+    $('mlock-set').textContent = !has ? 'Set code' : locked ? 'Unlock' : 'Change code';
+    $('mlock-now').hidden = !has || locked;
+    $('mlock-off').hidden = !has || locked;
+    $('mlock-msg').textContent = !has ? 'Hide your target, earnings, payments and login code behind a code. They lock again every time JCOS is closed or left for a minute.'
+      : locked ? 'Locked. Your target, earnings, payments and login code are hidden.' : 'Unlocked until JCOS is closed or left for a minute.';
+    if (typeof renderChat === 'function') renderChat();
+    postAgents();
+  }
+  var pinMode = 'unlock';
+  function pinOpen(mode) {
+    pinMode = mode; var f = $('f-pin'); f.reset(); $('m-pin').textContent = '';
+    var setting = mode === 'set', key = mode === 'forgot';
+    $('pin-t').textContent = setting ? (mlock.hash() ? 'New code' : 'Set a code') : key ? 'Reset code' : 'Enter code';
+    $('pin-sub').textContent = setting ? '4 to 8 digits. You\'ll need it to see your money screens.' : key ? 'Paste your access key from Apps Script to remove the code.' : 'Unlocks your money screens until JCOS is closed.';
+    f.code.type = key ? 'text' : 'password'; f.code.inputMode = key ? 'text' : 'numeric'; f.code.removeAttribute('maxlength'); if (!key) f.code.maxLength = 8;
+    if (key) f.code.removeAttribute('pattern'); else f.code.setAttribute('pattern', '[0-9]*');
+    f.code2.hidden = !setting; f.code2.required = setting;
+    $('pin-ok').textContent = setting ? 'Save code' : key ? 'Remove code' : 'Unlock';
+    $('pin-forgot').hidden = mode !== 'unlock';
+    $('pin').hidden = false; setTimeout(function () { f.code.focus(); }, 50);
+  }
+  function pinClose() { $('pin').hidden = true; }
+  $('pin-cancel').addEventListener('click', pinClose);
+  $('pin-forgot').addEventListener('click', function (ev) { ev.preventDefault(); pinOpen('forgot'); });
+  $('f-pin').addEventListener('submit', function (ev) {
+    ev.preventDefault(); var f = ev.target, v = f.code.value.trim();
+    if (pinMode === 'forgot') {
+      if (v && v === cfg.key) { store.del('cos_mlock'); mlock.setOpen(false); pinClose(); applyLock(); }
+      else alertMsg('m-pin', 'That is not your access key.', true);
+      return;
+    }
+    if (!/^\d{4,8}$/.test(v)) return alertMsg('m-pin', 'Use 4 to 8 digits.', true);
+    if (pinMode === 'set') {
+      if (v !== f.code2.value.trim()) return alertMsg('m-pin', 'The two codes don\'t match.', true);
+      sha(v).then(function (h) { store.set('cos_mlock', h); mlock.setOpen(false); pinClose(); applyLock(); });
+      return;
+    }
+    sha(v).then(function (h) {
+      if (h === mlock.hash()) { mlock.setOpen(true); pinClose(); applyLock(); render(); }
+      else { alertMsg('m-pin', 'Wrong code.', true); f.code.value = ''; }
+    });
+  });
+  document.querySelectorAll('[data-unlock]').forEach(function (b) { b.addEventListener('click', function () { pinOpen('unlock'); }); });
+  $('mlock-set').addEventListener('click', function () { pinOpen(mlock.locked() ? 'unlock' : 'set'); });
+  $('mlock-now').addEventListener('click', function () { mlock.setOpen(false); applyLock(); });
+  $('mlock-off').addEventListener('click', function () { if (confirm('Remove the money code? Your money screens will show to anyone holding this phone.')) { store.del('cos_mlock'); mlock.setOpen(false); applyLock(); } });
+  (function () {
+    var away = 0;
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') away = Date.now();
+      else if (away && Date.now() - away > 60000 && mlock.open()) { mlock.setOpen(false); applyLock(); }
+    });
+  })();
 
   function start() {
     $('nav').hidden = false; $('refresh').hidden = false;
@@ -1558,6 +1706,7 @@ a{color:var(--gold2)}
     setInterval(function () { if (document.visibilityState === 'visible') load(true); }, 120000);
   }
   try { D = JSON.parse(store.get('cos_cache') || 'null'); } catch (e) { D = null; }
+  applyLock();
   tick();
   if (cfg.url && cfg.key) start(); else { $('refresh').hidden = true; show('setup'); }
   window.addEventListener('resize', function () { if (D) chart(); });
