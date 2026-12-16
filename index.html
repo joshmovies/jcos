@@ -120,10 +120,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 .wk rect{transition:y .8s cubic-bezier(.3,1.4,.5,1),height .8s cubic-bezier(.3,1.4,.5,1)}
 .drawline{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.6s cubic-bezier(.2,.7,.2,1) .2s forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.mode{display:flex;gap:4px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
+.mode{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:8;box-shadow:0 6px 16px rgba(0,0,0,.35);display:flex;gap:4px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px}
 .mode button{flex:1;font:inherit;font-size:14px;border:0;background:none;color:var(--mut);padding:10px 4px;border-radius:9px;cursor:pointer;transition:background .2s,color .2s}
 .talk-stage{position:relative;aspect-ratio:3/4;max-height:62vh;margin:0 auto 12px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#2b241a,#0f0c08)}
 .talk-stage video{width:100%;height:100%;object-fit:cover;display:block}
+.talk-stage.duo #talk-video,.talk-stage.duo #talk-video2{height:50%}
+.talk-stage.duo video.on{outline:3px solid var(--gold);outline-offset:-3px}
+.talk-tag{position:absolute;left:10px;z-index:2;font-size:12px;padding:2px 8px;border-radius:9px;background:rgba(0,0,0,.55);color:#f3e7cf}
+.bub.fold .bt{display:block;max-height:9.2em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 65%,transparent);mask-image:linear-gradient(#000 65%,transparent)}
+.bub .more{display:block;margin-top:6px;font:inherit;font-size:13px;font-weight:600;background:none;border:0;padding:0;color:inherit;opacity:.8;cursor:pointer}
 .talk-stage #talk-self{position:absolute;right:8px;bottom:8px;width:26%;height:auto;aspect-ratio:3/4;border-radius:10px;border:1px solid rgba(255,255,255,.35);transform:scaleX(-1);z-index:2}
 #talk-cam{position:absolute;left:8px;bottom:8px;z-index:2;font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.45);color:#fff}
 .talk-idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px}
@@ -304,9 +309,12 @@ a{color:var(--gold2)}
     </div>
     <div id="m-talk-pane" hidden>
       <div class="card talk">
-        <div class="talk-stage">
+        <div class="talk-stage" id="talk-stage">
           <video id="talk-video" autoplay playsinline muted></video>
+          <video id="talk-video2" autoplay playsinline muted hidden></video>
           <audio id="talk-audio" autoplay></audio>
+          <audio id="talk-audio2" autoplay></audio>
+          <span class="talk-tag" id="talk-tag1" hidden style="top:10px"></span><span class="talk-tag" id="talk-tag2" hidden style="top:calc(50% + 10px)"></span>
           <video id="talk-self" autoplay playsinline muted hidden></video>
           <button type="button" id="talk-cam" hidden>Camera off</button>
           <div class="talk-idle" id="talk-idle"><span class="serif">Talk to your Chief of Staff</span><small>Advice, tasks, reminders and hand-offs by voice. Test version, 5 minutes a call (Anam faces: 3 minutes, Simli: 90 seconds).</small></div>
@@ -314,12 +322,13 @@ a{color:var(--gold2)}
         <p class="sub" id="talk-status" aria-live="polite">Ready when you are.</p>
         <p class="talk-said" id="talk-said" hidden></p>
         <div style="display:flex;gap:8px;align-items:center">
-          <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="anam-male">Leo (male, Anam)</option><option value="anam-female">Talia (female, Anam)</option><option value="male">Orion (male, Keyframe)</option><option value="female">Lyra (female, Keyframe)</option><option value="simli-male">Fred (male, Simli)</option><option value="simli-female">Sara (female, Simli)</option></select>
-          <button class="btn" type="button" id="talk-go" style="flex:1.4">Start call</button>
+          <select id="talk-persona" aria-label="Face and voice" style="flex:1"><option value="anam-male">Leo (male, Anam)</option><option value="anam-female">Talia (female, Anam)</option><option value="male">Orion (male, Keyframe)</option><option value="female">Zara (female, Keyframe)</option><option value="simli-female">Sara (female, Simli)</option></select>
+          <select id="talk-persona2" aria-label="Second avatar" style="flex:1"><option value="">Just one</option><option value="anam-male">Leo (male, Anam)</option><option value="anam-female">Talia (female, Anam)</option><option value="male">Orion (male, Keyframe)</option><option value="female">Zara (female, Keyframe)</option><option value="simli-female">Sara (female, Simli)</option></select>
         </div>
+        <button class="btn" type="button" id="talk-go" style="width:100%;margin-top:8px">Start call</button>
         <button class="btn" type="button" id="talk-done" hidden style="width:100%;margin-top:8px">I'm done talking</button>
         <p class="chatnote" id="talk-timing" hidden style="margin-top:6px"></p>
-        <p class="chatnote" style="margin-top:10px">Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone; your camera lets the avatar see you (tap Camera off to stop it). Face by Anam, Keyframe Labs or Simli, voice and thinking by Gemini.</p>
+        <p class="chatnote" style="margin-top:10px">Pick a second avatar for a 3-way call where they can push back on each other (one from a different platform). Ask for advice, or tell it to add a task, set a reminder, block time or hand off a job. Needs your microphone; your camera lets the avatar see you (tap Camera off to stop it). Faces by Anam, Keyframe Labs or Simli, voice and thinking by Gemini.</p>
         <div class="talk-log" id="talk-log"></div>
       </div>
     </div>
@@ -1043,7 +1052,14 @@ a{color:var(--gold2)}
     unknown_action: 'Your backend is out of date. Paste the new Code.txt into Apps Script and redeploy as a new version.'
   };
   function bubble(m, animate) {
-    var b = el('div', 'bub ' + (m.role === 'me' ? 'me' : 'ai') + (m.err ? ' err' : ''), m.text);
+    var long = String(m.text || '').length > 280 || (String(m.text || '').match(/\n/g) || []).length > 5;
+    var b = el('div', 'bub ' + (m.role === 'me' ? 'me' : 'ai') + (m.err ? ' err' : '') + (long ? ' fold' : ''));
+    b.append(el('span', 'bt', m.text));
+    if (long) {
+      var mb = el('button', 'more', 'Show more'); mb.type = 'button';
+      mb.addEventListener('click', function () { var f = b.classList.toggle('fold'); mb.textContent = f ? 'Show more' : 'Show less'; });
+      b.append(mb);
+    }
     if (!animate) b.style.animation = 'none';
     (m.done || []).forEach(function (d) { b.append(el('span', 'done-chip', '✓ ' + d)); });
     $('chat').append(b); return b;
@@ -1093,11 +1109,15 @@ a{color:var(--gold2)}
   var talkConv = null, talkTimer = null, talkCheckin = '';
   var KF_SDK = 'https://esm.sh/@keyframelabs/sdk@0.3.0', GENAI_SDK = 'https://esm.sh/@google/genai@3.9.0';
   var SIMLI_SDK = 'https://esm.sh/simli-client@3.2.0', ANAM_SDK = 'https://esm.sh/@anam-ai/js-sdk@4.30.1';
-  var p0 = store.get('cos_talk_persona'); $('talk-persona').value = (/^(male|female|simli-male|simli-female|anam-male|anam-female)$/.test(p0 || '') ? p0 : 'anam-male');
+  var TALK_RE = /^(male|female|simli-female|anam-male|anam-female)$/;
+  var p0 = store.get('cos_talk_persona'); $('talk-persona').value = (TALK_RE.test(p0 || '') ? p0 : 'anam-male');
+  var p2 = store.get('cos_talk_persona2'); $('talk-persona2').value = (TALK_RE.test(p2 || '') ? p2 : '');
   $('talk-persona').addEventListener('change', function (e) { store.set('cos_talk_persona', e.target.value); });
+  $('talk-persona2').addEventListener('change', function (e) { store.set('cos_talk_persona2', e.target.value); });
+  function talkKind(f) { return (String(f).match(/^(simli|anam)-/) || [])[1] || 'keyframe'; }
   function talkUI(on, msg) {
     $('talk-go').textContent = on ? 'End call' : 'Start call';
-    $('talk-persona').disabled = on;
+    $('talk-persona').disabled = on; $('talk-persona2').disabled = on;
     $('talk-idle').hidden = on;
     $('talk-done').hidden = !on;
     if (msg) $('talk-status').textContent = msg;
@@ -1151,7 +1171,7 @@ a{color:var(--gold2)}
       .catch(function () { return navigator.mediaDevices.getUserMedia({audio: a}); });
   }
   // Sends about 1 picture a second to Gemini while the camera is on.
-  function talkCamStart(conv, live) {
+  function talkCamStart(conv) {
     var vt = conv.mic.getVideoTracks()[0], self = $('talk-self'), btn = $('talk-cam');
     btn.hidden = false; btn.textContent = vt ? 'Camera off' : 'Camera on';
     if (!vt) return;
@@ -1162,7 +1182,8 @@ a{color:var(--gold2)}
       if (conv.dead || !conv.camOn || !self.videoWidth) return;
       cv.width = 480; cv.height = Math.round(480 * self.videoHeight / self.videoWidth);
       g.drawImage(self, 0, 0, cv.width, cv.height);
-      try { live.sendRealtimeInput({video: {data: cv.toDataURL('image/jpeg', 0.6).split(',')[1], mimeType: 'image/jpeg'}}); } catch (x) {}
+      var jpg = cv.toDataURL('image/jpeg', 0.6).split(',')[1];
+      conv.legs.forEach(function (l) { try { l.live && l.live.sendRealtimeInput({video: {data: jpg, mimeType: 'image/jpeg'}}); } catch (x) {} });
     }, 1000);
   }
   $('talk-cam').addEventListener('click', function () {
@@ -1183,10 +1204,10 @@ a{color:var(--gold2)}
       clearInterval(c.camTimer);
       try { c.mic && c.mic.getTracks().forEach(function (t) { t.stop(); }); } catch (x) {}
       try { c.ctx && c.ctx.close(); } catch (x) {}
-      try { c.live && c.live.close(); } catch (x) {}
-      try { c.face && c.face.close(); } catch (x) {}
+      (c.legs || []).forEach(function (l) { try { l.live && l.live.close(); } catch (x) {} try { l.face && l.face.close(); } catch (x) {} });
     }
-    $('talk-video').srcObject = null; $('talk-audio').srcObject = null; $('talk-self').srcObject = null; $('talk-self').hidden = true; $('talk-cam').hidden = true;
+    $('talk-video').srcObject = null; $('talk-audio').srcObject = null; $('talk-video2').srcObject = null; $('talk-audio2').srcObject = null;
+    $('talk-stage').classList.remove('duo'); $('talk-video2').hidden = true; $('talk-tag1').hidden = true; $('talk-tag2').hidden = true; $('talk-self').srcObject = null; $('talk-self').hidden = true; $('talk-cam').hidden = true;
     talkUI(false, msg || (c ? 'Call ended.' : null));
   }
   var TALK_ERRORS = {
@@ -1223,8 +1244,8 @@ a{color:var(--gold2)}
   var MIC_WORKLET = 'class M extends AudioWorkletProcessor{constructor(){super();this.b=[];this.n=0}process(i){var c=i[0]&&i[0][0];if(c){this.b.push(new Float32Array(c));this.n+=c.length;if(this.n>=1600){var o=new Int16Array(this.n),k=0;for(var a of this.b)for(var j=0;j<a.length;j++){var v=Math.max(-1,Math.min(1,a[j]));o[k++]=v<0?v*32768:v*32767}this.port.postMessage(o.buffer,[o.buffer]);this.b=[];this.n=0}}return true}}registerProcessor("jcos-mic",M);';
 
   // Simli face, wrapped to behave like the Keyframe client. Gemini speaks 24 kHz PCM; Simli wants 16 kHz.
-  function simliFace(sdk, token, hooks) {
-    var cli = new sdk.SimliClient(token, $('talk-video'), $('talk-audio'), null, sdk.LogLevel.ERROR);
+  function simliFace(sdk, token, hooks, vid, aud) {
+    var cli = new sdk.SimliClient(token, $(vid || 'talk-video'), $(aud || 'talk-audio'), null, sdk.LogLevel.ERROR);
     var pos = 0;
     function to16k(u8, rate) {
       var inp = new Int16Array(u8.buffer, u8.byteOffset, u8.length >> 1), step = rate / 16000, out = [];
@@ -1248,15 +1269,15 @@ a{color:var(--gold2)}
 
   // Anam face (audio passthrough): Gemini's 24 kHz PCM goes straight in; Anam renders the face and plays the voice.
   var ANAM_CUES = {happy: 'happy', excited: 'playful', concerned: 'concerned', surprised: 'surprised', skeptical: 'curious', sad: 'sad', neutral: 'warm'};
-  function anamFace(sdk, token, hooks) {
+  function anamFace(sdk, token, hooks, vid, aud) {
     var cli = sdk.createClient(token, {disableInputAudio: true}), stream = null, talking = false, quiet = null;
     cli.addListener(sdk.AnamEvent.CONNECTION_CLOSED, function (why) { hooks.onClose && hooks.onClose('anam_closed' + (why ? ': ' + why : '')); });
     function state(s) { clearTimeout(quiet); talking = s === 'speaking'; hooks.onAgentStateChange && hooks.onAgentStateChange(s); }
     return {
       connect: function () {
         // Anam sends its voice as a separate stream and leaves playing it to us: route it to the audio element.
-        cli.addListener(sdk.AnamEvent.AUDIO_STREAM_STARTED, function (st) { var a = $('talk-audio'); a.srcObject = st; a.play().catch(function () {}); });
-        return cli.streamToVideoElement('talk-video').then(function () {
+        cli.addListener(sdk.AnamEvent.AUDIO_STREAM_STARTED, function (st) { var a = $(aud || 'talk-audio'); a.srcObject = st; a.play().catch(function () {}); });
+        return cli.streamToVideoElement(vid || 'talk-video').then(function () {
           stream = cli.createAgentAudioInputStream({encoding: 'pcm_s16le', sampleRate: 24000, channels: 1});
         });
       },
@@ -1268,38 +1289,24 @@ a{color:var(--gold2)}
     };
   }
 
-  function talkStart() {
-    if (!cfg.url || !cfg.key) { $('talk-status').textContent = 'Connect JCOS to your backend first.'; return; }
-    var conv = {dead: false, mood: 'neutral', inTurn: false, said: '', log: [], checkin: talkCheckin, t0: Date.now()};
-    ringStart();
-    talkCheckin = '';
-    talkConv = conv;
-    talkUI(true, 'Getting your Chief of Staff ready…');
-    var mods;
-    var kind = ($('talk-persona').value.match(/^(simli|anam)-/) || [])[1];
-    // Ask the backend for the call passes straight away, while the call code and mic get ready (saves about 2s).
-    var sess = api('POST', {action: 'talkSession', data: {face: $('talk-persona').value, checkin: conv.checkin}}).then(function (res) { conv.passAt = Date.now(); return res; });
-    sess.catch(function () {});
-    Promise.all([import(kind === 'simli' ? SIMLI_SDK : kind === 'anam' ? ANAM_SDK : KF_SDK), import(GENAI_SDK),
-      talkMedia()
-    ]).then(function (r) {
-      mods = r; conv.mic = r[2]; conv.appAt = Date.now();
-      if (conv.dead) throw new Error('cancelled');
-      return sess;
-    }).then(function (res) {
-      if (conv.dead) throw new Error('cancelled');
-      if (!res || !res.ok) { var e = new Error((res && res.error) || 'session_failed'); e.detail = res && res.detail; throw e; }
-      conv.passAt = conv.passAt || Date.now();
-      var kfl = mods[0], genai = mods[1], k = res.keyframe, g = res.gemini;
-      $('talk-status').textContent = res.name + ' is joining…'; conv.name = res.name;
-      function note(who, t) { var l = conv.log[conv.log.length - 1]; if (l && l.who === who) l.text += t; else conv.log.push({who: who, text: t}); }
-      // Face
+  // Rules for a 3-way call, sent to each avatar at the start.
+  function talkGroupNote(me, other) {
+    return '(Context: this is a 3-way call. Joshua, you (' + me.name + ') and ' + other.name + ', another of his advisers, are all on the line. You hear Joshua\'s voice directly. ' + other.name + '\'s words reach you as notes in brackets. Speak only as yourself, never for ' + other.name + '. Give your honest view and disagree openly when you see it differently; do not repeat what ' + other.name + ' said. Keep each turn short, 2 to 4 sentences, like a real conversation. When a note says ' + other.name + ' just spoke and you have nothing new to add, reply with only the word: pass.)';
+  }
+  // One avatar on the call: its face, its Gemini voice and brain. On a 3-way call, whoever starts first has the floor;
+  // when they finish, the other hears what was said and decides for itself whether to jump in.
+  function talkLeg(conv, res, kfl, genai, i) {
+    var vid = i ? 'talk-video2' : 'talk-video', aud = i ? 'talk-audio2' : 'talk-audio', k = res.keyframe, g = res.gemini;
+    var leg = {name: res.name, mood: 'neutral', inTurn: false, said: '', turn: '', muted: false, hold: null, unheard: false};
+    conv.legs[i] = leg;
+    function note(who, t) { var l = conv.log[conv.log.length - 1]; if (l && l.who === who) l.text += t; else conv.log.push({who: who, text: t}); }
       var hooks = {
-        onVideoTrack: function (t) { $('talk-video').srcObject = new MediaStream([t]); },
-        onAudioTrack: function (t) { $('talk-audio').srcObject = new MediaStream([t]); },
+        onVideoTrack: function (t) { $(vid).srcObject = new MediaStream([t]); },
+        onAudioTrack: function (t) { $(aud).srcObject = new MediaStream([t]); },
         onAgentStateChange: function (st) {
-          if (conv.dead || !conv.live) return;
-          $('talk-status').textContent = st === 'speaking' ? res.name + ' is speaking. You can interrupt.' : 'Live. Speak normally.';
+          if (conv.dead || !leg.live) return;
+          $(vid).classList.toggle('on', st === 'speaking');
+          $('talk-status').textContent = st === 'speaking' ? leg.name + ' is speaking. You can interrupt.' : 'Live. Speak normally.';
           if (st === 'speaking' && conv.heardAt && conv.firstAudioAt && !conv.faceAt) {
             conv.faceAt = Date.now();
             var t = $('talk-timing'); t.hidden = false;
@@ -1309,26 +1316,57 @@ a{color:var(--gold2)}
         onClose: function (why) { if (!conv.dead) talkStop('Call ended' + (why && why !== 'client_initiated' ? ' (' + why + ').' : '.')); },
         onError: function (e) { console.warn('[talk face]', e); }
       };
-      var face = res.simli ? simliFace(kfl, res.simli.sessionToken, hooks)
-        : res.anam ? anamFace(kfl, res.anam.sessionToken, hooks)
+      var face = res.simli ? simliFace(kfl, res.simli.sessionToken, hooks, vid, aud)
+        : res.anam ? anamFace(kfl, res.anam.sessionToken, hooks, vid, aud)
         : kfl.createClient(Object.assign({serverUrl: k.serverUrl, participantToken: k.participantToken, agentIdentity: k.agentIdentity}, hooks));
-      conv.face = face;
-      function setMood(m) { if (m && m !== conv.mood) { conv.mood = m; face.setEmotion(m).catch(function () {}); } }
-      function endTurn() { if (conv.inTurn) { conv.inTurn = false; face.endAudioTurn().catch(function () {}); } }
+      leg.face = face;
+      function setMood(m) { if (m && m !== leg.mood) { leg.mood = m; face.setEmotion(m).catch(function () {}); } }
+      function endTurn() { if (leg.inTurn) { leg.inTurn = false; face.endAudioTurn().catch(function () {}); } }
       function runTools(calls) {
         endTurn();
         calls.forEach(function (call) {
           var label = {deep_advice: 'Thinking it through with your advisers…', add_task: 'Adding task…', mark_done: 'Marking done…', add_calendar_event: 'Adding to calendar…', set_reminder: 'Setting reminder…', hand_off: 'Handing off…'}[call.name] || 'Working…';
           $('talk-status').textContent = label; setMood(call.name === 'deep_advice' ? 'concerned' : 'neutral');
-          api('POST', {action: 'talkTool', data: {name: call.name, args: call.args || {}, face: res.name}}).then(function (r) {
+          api('POST', {action: 'talkTool', data: {name: call.name, args: call.args || {}, face: leg.name}}).then(function (r) {
             if (r && r.error === 'bad_key') r = {ok: false, message: 'JCOS access key refused.'};
             if (call.name !== 'deep_advice' && r && r.message) talkNote((r.ok ? '✓ ' : '✕ ') + r.message);
             if (call.name === 'deep_advice' && r && r.ok) talkNote((r.experts || []).length ? 'Advice drew on ' + r.experts.join(', ') + '.' : 'Worked advice given.');
             return r || {ok: false, message: 'No answer from the backend.'};
           }, function () { return {ok: false, message: 'Could not reach the backend just now.'}; }).then(function (r) {
-            if (!conv.dead && conv.live) conv.live.sendToolResponse({functionResponses: [{id: call.id, name: call.name, response: r}]});
+            if (!conv.dead && leg.live) leg.live.sendToolResponse({functionResponses: [{id: call.id, name: call.name, response: r}]});
             if (!conv.dead) $('talk-status').textContent = 'Live. Speak normally.';
           });
+        });
+      }
+      function caption(t) { var el = $('talk-said'); if (el.dataset.fresh) { el.textContent = conv.group ? leg.name + ': ' : ''; delete el.dataset.fresh; } el.hidden = false; el.textContent += t; }
+      function play(pcm, rate) {
+        if (!res.simli && !res.anam && rate !== 24000 && kfl.resamplePcm) pcm = kfl.resamplePcm(pcm, rate, 24000);
+        if (!conv.firstAudioAt) conv.firstAudioAt = Date.now();
+        if (!conv.greetAt && conv.liveAt) { conv.greetAt = Date.now(); talkJoinTiming(conv); }
+        leg.inTurn = true; face.sendAudio(pcm, rate);
+      }
+      function shown(t) { note(leg.name, t); caption(t); leg.said += t; setMood(moodOf(leg.said.slice(-120))); }
+      // A reply to the other avatar waits until its first words show whether it is just passing.
+      function release() {
+        var h = leg.hold; leg.hold = null;
+        if (/^\W*pass\b/i.test(leg.turn)) { leg.muted = true; return; }
+        if (conv.floor && conv.floor !== leg) { leg.muted = true; return; }
+        conv.floor = leg; (h || []).forEach(function (x) { play(x[0], x[1]); }); if (leg.turn) shown(leg.turn);
+      }
+      function turnDone() {
+        if (leg.hold) release();
+        endTurn(); $('talk-said').dataset.fresh = '1'; leg.said = '';
+        var text = leg.turn.trim(), spoke = !leg.muted && text && !/^\W*pass\W*$/i.test(text);
+        if (leg.muted && text && !/^\W*pass\b/i.test(text)) leg.unheard = true;
+        leg.turn = ''; leg.muted = false;
+        if (conv.floor === leg) conv.floor = null;
+        if (!conv.group || !spoke || conv.chain >= 4) return;
+        conv.chain++;
+        conv.legs.forEach(function (o) {
+          if (o === leg || !o.live) return;
+          o.hold = [];
+          o.live.sendClientContent({turns: [{role: 'user', parts: [{text: '(' + (o.unheard ? 'Joshua did not hear your last reply because ' + leg.name + ' spoke first. ' : '') + leg.name + ' just said: "' + text.slice(0, 1500) + '". Jump in if you disagree or have something important to add. If not, reply with only the word: pass.)'}]}], turnComplete: true});
+          o.unheard = false;
         });
       }
       // Face, voice and brain connect at the same time (saves about a second).
@@ -1344,61 +1382,89 @@ a{color:var(--gold2)}
             onmessage: function (m) {
               if (conv.dead) return;
               var sc = m.serverContent;
-              if (sc && sc.inputTranscription && sc.inputTranscription.text) { conv.heardAt = Date.now(); conv.firstAudioAt = 0; conv.faceAt = 0; note('Joshua', sc.inputTranscription.text); }
+              if (i === 0 && sc && sc.inputTranscription && sc.inputTranscription.text) { conv.heardAt = Date.now(); conv.firstAudioAt = 0; conv.faceAt = 0; conv.chain = 0; note('Joshua', sc.inputTranscription.text); }
               if (sc) {
-                if (sc.interrupted) { conv.inTurn = false; face.endAudioTurn().then(function () { return face.interrupt(); }).catch(function () {}); conv.said = ''; setMood('neutral'); }
+                if (sc.interrupted) { leg.inTurn = false; face.endAudioTurn().then(function () { return face.interrupt(); }).catch(function () {}); leg.said = ''; leg.turn = ''; leg.muted = false; if (conv.floor === leg) conv.floor = null; setMood('neutral'); }
                 var parts = (sc.modelTurn && sc.modelTurn.parts) || [];
                 parts.forEach(function (p) {
-                  if (p.inlineData && p.inlineData.data) {
-                    var pcm = b64ToBytes(p.inlineData.data);
-                    var rate = Number(((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000);
-                    if (!res.simli && !res.anam && rate !== 24000 && kfl.resamplePcm) pcm = kfl.resamplePcm(pcm, rate, 24000);
-                    if (!conv.firstAudioAt) conv.firstAudioAt = Date.now();
-                    if (!conv.greetAt && conv.liveAt) { conv.greetAt = Date.now(); talkJoinTiming(conv); }
-                    conv.inTurn = true; face.sendAudio(pcm, rate);
-                  }
+                  if (!p.inlineData || !p.inlineData.data || leg.muted) return;
+                  var pcm = b64ToBytes(p.inlineData.data);
+                  var rate = Number(((p.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1] || 24000);
+                  if (leg.hold) { leg.hold.push([pcm, rate]); return; }
+                  if (conv.group && conv.floor && conv.floor !== leg) { leg.muted = true; return; } // the other avatar spoke first
+                  conv.floor = leg; play(pcm, rate);
                 });
                 if (sc.outputTranscription && sc.outputTranscription.text) {
-                  note(res.name, sc.outputTranscription.text);
-                  var el = $('talk-said'); if (el.dataset.fresh) { el.textContent = ''; delete el.dataset.fresh; }
-                  el.hidden = false; el.textContent += sc.outputTranscription.text;
-                  conv.said += sc.outputTranscription.text;
-                  setMood(moodOf(conv.said.slice(-120)));
+                  var t = sc.outputTranscription.text; leg.turn += t;
+                  if (leg.hold) { if (leg.turn.replace(/\W/g, '').length >= 5) release(); }
+                  else if (!leg.muted) shown(t);
                 }
-                if (sc.generationComplete || sc.turnComplete) { endTurn(); $('talk-said').dataset.fresh = '1'; conv.said = ''; }
+                if (sc.generationComplete || sc.turnComplete) turnDone();
               }
               if (m.toolCall && m.toolCall.functionCalls) runTools(m.toolCall.functionCalls);
             },
             onerror: function (e) { console.warn('[talk live]', e); },
             onclose: function (e) { if (!conv.dead) talkStop('Call ended' + (e && e.reason ? ' (' + e.reason + ').' : '.')); }
           }
-        }).then(function (live) {
-          conv.live = live;
-          return live;
-        })
-      ]).then(function (both) {
-        if (conv.dead) throw new Error('cancelled');
-        return both[1];
-      }).then(function (live) {
-        // Microphone → Gemini (16 kHz PCM)
+        }).then(function (live) { leg.live = live; return live; })
+      ]);
+  }
+
+  function talkStart() {
+    if (!cfg.url || !cfg.key) { $('talk-status').textContent = 'Connect JCOS to your backend first.'; return; }
+    var f1 = $('talk-persona').value, f2 = $('talk-persona2').value;
+    if (f2 && talkKind(f2) === talkKind(f1)) { $('talk-status').textContent = 'Pick 2 avatars from different platforms (Anam, Keyframe, Simli). Free plans allow 1 face per platform at a time.'; return; }
+    var faces = f2 ? [f1, f2] : [f1];
+    var conv = {dead: false, log: [], legs: [], floor: null, chain: 0, group: faces.length > 1, checkin: talkCheckin, t0: Date.now()};
+    ringStart();
+    talkCheckin = '';
+    talkConv = conv;
+    talkUI(true, 'Getting your Chief of Staff ready…');
+    $('talk-stage').classList.toggle('duo', conv.group); $('talk-video2').hidden = !conv.group;
+    var mods;
+    // Ask the backend for the call passes straight away, while the call code and mic get ready (saves about 2s).
+    var sess = faces.map(function (f, i) { var p = api('POST', {action: 'talkSession', data: {face: f, checkin: i ? '' : conv.checkin}}); p.catch(function () {}); return p; });
+    Promise.all(sess).then(function () { conv.passAt = Date.now(); }, function () {});
+    Promise.all([Promise.all(faces.map(function (f) { var k = talkKind(f); return import(k === 'simli' ? SIMLI_SDK : k === 'anam' ? ANAM_SDK : KF_SDK); })), import(GENAI_SDK),
+      talkMedia()
+    ]).then(function (r) {
+      mods = r; conv.mic = r[2]; conv.appAt = Date.now();
+      if (conv.dead) throw new Error('cancelled');
+      return Promise.all(sess);
+    }).then(function (all) {
+      if (conv.dead) throw new Error('cancelled');
+      all.forEach(function (res) { if (!res || !res.ok) { var e = new Error((res && res.error) || 'session_failed'); e.detail = res && res.detail; throw e; } });
+      conv.passAt = conv.passAt || Date.now();
+      conv.name = all.map(function (x) { return x.name; }).join(' and ');
+      conv.max = Math.min.apply(null, all.map(function (x) { return x.maxSeconds || 300; }));
+      $('talk-status').textContent = conv.name + (conv.group ? ' are joining…' : ' is joining…');
+      if (conv.group) { $('talk-tag1').textContent = all[0].name; $('talk-tag2').textContent = all[1].name; $('talk-tag1').hidden = false; $('talk-tag2').hidden = false; }
+      return Promise.all(all.map(function (res, i) { return talkLeg(conv, res, mods[0][i], mods[1], i); }));
+    }).then(function () {
+      if (conv.dead) throw new Error('cancelled');
+        // Microphone → every avatar (16 kHz PCM)
         var ctx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 16000});
         conv.ctx = ctx;
         var url = URL.createObjectURL(new Blob([MIC_WORKLET], {type: 'application/javascript'}));
         return ctx.audioWorklet.addModule(url).then(function () {
           var src = ctx.createMediaStreamSource(conv.mic), node = new AudioWorkletNode(ctx, 'jcos-mic');
-          node.port.onmessage = function (ev) { if (!conv.dead && !(conv.micPausedUntil > Date.now())) live.sendRealtimeInput({audio: {data: bytesToB64(new Uint8Array(ev.data)), mimeType: 'audio/pcm;rate=16000'}}); };
+          node.port.onmessage = function (ev) { if (!conv.dead && !(conv.micPausedUntil > Date.now())) { var au = {audio: {data: bytesToB64(new Uint8Array(ev.data)), mimeType: 'audio/pcm;rate=16000'}}; conv.legs.forEach(function (l) { if (l.live) l.live.sendRealtimeInput(au); }); } };
           src.connect(node);
           $('talk-status').textContent = 'Live. Speak normally; you can interrupt.';
-          ringStop(); conv.liveAt = Date.now(); talkJoinTiming(conv); talkCamStart(conv, live);
+          ringStop(); conv.liveAt = Date.now(); talkJoinTiming(conv); talkCamStart(conv);
           if (ctx.state !== 'running') {
             ctx.resume().catch(function () {});
             setTimeout(function () { if (!conv.dead && ctx.state !== 'running') $('talk-status').textContent = 'Tap anywhere on the screen so ' + (conv.name || 'your Chief of Staff') + ' can hear you.'; }, 1500);
           }
-          setMood('happy');
-          live.sendClientContent({turns: [{role: 'user', parts: [{text: conv.checkin ? '(The call has just connected. This is the check-in you asked for. Greet Joshua by name in one short sentence, then ask about the promise.)' : '(The call has just connected. Greet Joshua by name in one short, warm sentence and ask what he wants to go through.)'}]}], turnComplete: true});
-          talkTimer = setTimeout(function () { talkStop('Call limit reached (' + Math.round((res.maxSeconds || 300) / 60) + ' minutes).'); }, (res.maxSeconds || 300) * 1000);
+          conv.legs.forEach(function (l) { l.mood = 'happy'; l.face.setEmotion('happy').catch(function () {}); });
+          var L = conv.legs;
+          if (!conv.group) L[0].live.sendClientContent({turns: [{role: 'user', parts: [{text: conv.checkin ? '(The call has just connected. This is the check-in you asked for. Greet Joshua by name in one short sentence, then ask about the promise.)' : '(The call has just connected. Greet Joshua by name in one short, warm sentence and ask what he wants to go through.)'}]}], turnComplete: true});
+          else {
+            L[1].live.sendClientContent({turns: [{role: 'user', parts: [{text: talkGroupNote(L[1], L[0])}]}], turnComplete: false});
+            L[0].live.sendClientContent({turns: [{role: 'user', parts: [{text: talkGroupNote(L[0], L[1]) + ' (The call has just connected. Greet Joshua by name in one short sentence and say ' + L[1].name + ' is on the call too.)'}]}], turnComplete: true});
+          }
+          talkTimer = setTimeout(function () { talkStop('Call limit reached (' + Math.round(conv.max / 60) + ' minutes).'); }, conv.max * 1000);
         });
-      });
     }).catch(function (e) {
       if (conv.dead && e && e.message === 'cancelled') return;
       var m = e && e.message, n = e && e.name;
@@ -1417,7 +1483,7 @@ a{color:var(--gold2)}
     history.replaceState(null, '', location.pathname);
     var id = q.get('id'), face = q.get('face'), act = q.get('do');
     show('ask'); var tb = document.querySelector('.mode button[data-m="talk"]'); if (tb) tb.click();
-    if (face && /^(male|female|simli-male|simli-female|anam-male|anam-female)$/.test(face)) $('talk-persona').value = face;
+    if (face && TALK_RE.test(face)) { $('talk-persona').value = face; $('talk-persona2').value = ''; }
     if (!cfg.url || !cfg.key) return;
     if (act === 'done' || act === 'notyet') {
       $('talk-status').textContent = 'Updating your promise…';
@@ -1436,15 +1502,15 @@ a{color:var(--gold2)}
   function talkUnlock() {
     var c = talkConv; if (!c) return;
     try { if (c.ctx && c.ctx.state !== 'running') c.ctx.resume(); } catch (x) {}
-    ['talk-audio', 'talk-video'].forEach(function (k) { var el = $(k); if (el && el.srcObject && el.paused) el.play().catch(function () {}); });
+    ['talk-audio', 'talk-video', 'talk-audio2', 'talk-video2'].forEach(function (k) { var el = $(k); if (el && el.srcObject && el.paused) el.play().catch(function () {}); });
   }
   document.addEventListener('touchend', talkUnlock, true);
   document.addEventListener('click', talkUnlock, true);
   // Skip the wait for silence (useful with generator or street noise): tells Gemini the turn is over now.
   $('talk-done').addEventListener('click', function () {
-    var c = talkConv; if (!c || !c.live) return;
+    var c = talkConv; if (!c || !c.legs || !c.legs.length) return;
     c.micPausedUntil = Date.now() + 1500; // hold the mic briefly so the turn really closes
-    try { c.live.sendRealtimeInput({audioStreamEnd: true}); } catch (x) {}
+    c.legs.forEach(function (l) { try { l.live && l.live.sendRealtimeInput({audioStreamEnd: true}); } catch (x) {} });
     $('talk-status').textContent = 'Got it, answering…';
   });
   // Free plan allows 1 call at a time: always release the face if JCOS is closed or hidden mid-call.
