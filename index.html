@@ -71,6 +71,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 .btn:disabled{opacity:.6}
 .msg{font-size:14px;min-height:20px;margin:8px 0 0}
 .msg.ok{color:var(--ok)}.msg.err{color:var(--bad)}
+.chk{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--mut)}.chk input{width:auto;margin:0}
+button.mini,.list button.mini{display:inline-block;width:auto;font-family:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--gold);border-radius:999px;padding:5px 11px;cursor:pointer;margin:6px 6px 0 0}
+.rem-li{display:block!important}.rem-li b{display:block;font-weight:600}.rem-li small{color:var(--mut)}
 .seg{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
 .seg button{flex:none;font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--mut);cursor:pointer}
@@ -487,6 +490,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       <button role="tab" aria-selected="true" data-t="f-pay" data-money>Payment</button>
       <button role="tab" aria-selected="false" data-t="f-post">Post</button>
       <button role="tab" aria-selected="false" data-t="f-task">Task</button>
+      <button role="tab" aria-selected="false" data-t="f-rem">Reminder</button>
     </div>
     <div class="card">
       <form id="f-pay" class="addf">
@@ -507,6 +511,14 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
         <label>Venture<select name="venture"><option>AI Assistants</option><option>Doers Republik</option><option>JEMI – Singing Course</option><option>JEMI – Coaching</option><option>The Pledge</option><option>Content</option><option>Personal</option></select></label>
         <div class="row2"><label>Priority<select name="priority"><option value="1">1 – Top</option><option value="2" selected>2</option><option value="3">3</option></select></label><label>Due<input type="date" name="due"></label></div>
         <button class="btn" type="submit">Add task</button>
+      </form>
+      <form id="f-rem" class="addf" hidden>
+        <label>Remind me to<input type="text" name="what" placeholder="Call Nonso about the demo"></label>
+        <label>When<input type="datetime-local" name="start"></label>
+        <label class="chk"><input type="checkbox" name="ios"> Also add to iPhone Reminders (opens Shortcuts)</label>
+        <button class="btn" type="submit">Set reminder</button>
+        <p class="label" style="margin-top:16px">Coming up</p>
+        <ul class="list" id="rem-list"><li class="sub">No reminders set.</li></ul>
       </form>
       <p class="msg" id="m-add"></p>
     </div>
@@ -1185,6 +1197,62 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     box.replaceChildren(svg);
   }
 
+  // ---------- Reminders: a JCOS alert at the time you set (repeats every 2 minutes until tapped) ----------
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function remDefault() { var d = new Date(Math.ceil((Date.now() + 3600000) / 900000) * 900000); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + 'T' + pad2(d.getHours()) + ':00'; }
+  // Opens the "JCOS Reminder" shortcut (Get Dates from Input + Add New Reminder), which adds it to the iPhone Reminders app.
+  // Text: "Call Nonso · December 18, 2026 at 4:00 PM" so iPhone's own date reading finds the time.
+  function iosReminder(r) {
+    var m = String(r.start || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); if (!m) return;
+    var mon = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][Number(m[2]) - 1];
+    var h = Number(m[4]), when = mon + ' ' + Number(m[3]) + ', ' + m[1] + ' at ' + ((h % 12) || 12) + ':' + m[5] + ' ' + (h < 12 ? 'AM' : 'PM');
+    location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent('JCOS Reminder') + '&input=text&text=' + encodeURIComponent(String(r.title) + ' · ' + when);
+  }
+  function iosBtn(r) { var b = el('button', 'mini', 'Add to iPhone Reminders'); b.type = 'button'; b.addEventListener('click', function () { iosReminder(r); }); return b; }
+  function remList() {
+    if (!cfg.url || !cfg.key) return;
+    api('POST', {action: 'reminders'}).then(function (res) {
+      var ul = $('rem-list'); ul.replaceChildren();
+      var list = (res && res.reminders) || [];
+      if (!list.length) { ul.append(el('li', 'sub', 'No reminders set.')); return; }
+      list.forEach(function (r) {
+        var li = el('li', 'rem-li'); li.append(el('b', '', r.title), el('small', '', r.when + (r.status === 'Sent' ? ' · ringing' : '')));
+        var row = el('div'); row.style.cssText = 'display:flex;flex-wrap:wrap'; row.append(iosBtn(r));
+        var c = el('button', 'mini', r.status === 'Sent' ? 'Stop alert' : 'Cancel'); c.type = 'button';
+        c.addEventListener('click', function () { c.disabled = true; api('POST', {action: r.status === 'Sent' ? 'reminderAck' : 'reminderCancel', data: {id: r.id}}).then(remList, remList); });
+        row.append(c); li.append(row); ul.append(li);
+      });
+    }).catch(function () {});
+  }
+  $('f-rem').start.value = remDefault();
+  $('f-rem').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var f = ev.target, t = f.what.value.trim(), st = f.start.value;
+    if (!t) return alertMsg('m-add', 'Type what to remind you about.', true);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(st)) return alertMsg('m-add', 'Pick the date and time.', true);
+    var b = f.querySelector('button[type=submit]'), ios = f.ios.checked; b.disabled = true; alertMsg('m-add', 'Setting…');
+    api('POST', {action: 'reminder', data: {title: t, start: st.slice(0, 16)}}).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      alertMsg('m-add', '⏰ Set for ' + r.reminder.when + '. JCOS will alert you then.');
+      f.what.value = ''; f.start.value = remDefault(); remList();
+      if (ios) iosReminder(r.reminder);
+    }).catch(function (e) {
+      var m = String(e.message || '');
+      alertMsg('m-add', m === 'bad_key' ? 'Access key refused.' : /passed/.test(m) ? 'That time has already passed.' : m === 'unknown_action' ? CHAT_ERR.unknown_action : 'Not set. Check your connection and try again.', true);
+    }).then(function () { b.disabled = false; });
+  });
+  document.querySelector('.tabs button[data-t="f-rem"]').addEventListener('click', remList);
+  // Tapping a reminder alert: stop its repeats and show it.
+  (function () {
+    var q = new URLSearchParams(location.search), id = q.get('remind'); if (!id) return;
+    history.replaceState(null, '', location.pathname);
+    show('add'); setTimeout(function () { document.querySelector('.tabs button[data-t="f-rem"]').click(); }, 0); // after the tab buttons are wired
+    if (!cfg.url || !cfg.key) return;
+    api('POST', {action: 'reminderAck', data: {id: id}}).then(function (r) {
+      if (r && r.reminder) setTimeout(function () { alertMsg('m-add', '⏰ ' + r.reminder.title + ' (' + r.reminder.when + '). Alert stopped.'); }, 50);
+      remList();
+    }).catch(function () {});
+  })();
   // ---------- Countdown ----------
   function launchesFromTasks() {
     if (!D || !D.tasks) return null;
@@ -1445,6 +1513,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     }
     if (!animate) b.style.animation = 'none';
     (m.done || []).forEach(function (d) { b.append(el('span', 'done-chip', '✓ ' + d)); });
+    (m.reminders || []).forEach(function (r) { b.append(iosBtn(r)); });
     $('chat').append(b); return b;
   }
   function renderChat() {
@@ -1465,7 +1534,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     api('POST', {action: 'chat', data: {text: text, history: history}}).then(function (r) {
       typing.remove();
       if (!r.ok) throw new Error(r.error);
-      var m = {role: 'ai', text: r.reply, done: r.done || []}; chatLog.push(m); bubble(m, true);
+      var m = {role: 'ai', text: r.reply, done: r.done || [], reminders: r.reminders || []}; chatLog.push(m); bubble(m, true);
       if (r.left != null && D) { D.gem = D.gem || {cap: 200}; D.gem.used = D.gem.cap - r.left; renderGem(); }
       if (opts.speak) speak(r.reply);
       if ((r.done || []).length) { burst(); load(true); }
@@ -1716,7 +1785,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
           $('talk-status').textContent = label; setMood(call.name === 'deep_advice' ? 'concerned' : 'neutral');
           api('POST', {action: 'talkTool', data: {name: call.name, args: call.args || {}, face: leg.name}}).then(function (r) {
             if (r && r.error === 'bad_key') r = {ok: false, message: 'JCOS access key refused.'};
-            if (call.name !== 'deep_advice' && r && r.message) talkNote((r.ok ? '✓ ' : '✕ ') + r.message);
+            if (call.name !== 'deep_advice' && r && r.message) talkNote((r.ok ? '✓ ' : '✕ ') + r.message + (r.ok && (r.reminders || []).length ? ' (To add it to iPhone Reminders too: Add › Reminder after the call.)' : ''));
             if (call.name === 'deep_advice' && r && r.ok) talkNote((r.experts || []).length ? 'Advice drew on ' + r.experts.join(', ') + '.' : 'Worked advice given.');
             return r || {ok: false, message: 'No answer from the backend.'};
           }, function () { return {ok: false, message: 'Could not reach the backend just now.'}; }).then(function (r) {
