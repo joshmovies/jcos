@@ -466,10 +466,10 @@ body:not(.mlocked) .mlock-only{display:none!important}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
         <span>Instant runs</span><span class="chip" id="inst-state">Off</span>
       </div>
-      <p class="sub" style="margin-top:6px">With this on, hand-offs and application approvals start your Claude Chief of Staff at once instead of waiting for the next scheduled run (up to 15 a day).</p>
+      <p class="sub" style="margin-top:6px">With this on, hand-offs and application approvals start your Claude Chief of Staff at once (up to 15 a day).</p>
+      <p class="sub" style="margin-top:6px">1. Tap <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">Open my tasks</a>, open <b>Chief of Staff – Instant (from JCOS)</b>, add an <b>API</b> trigger and tap <b>Generate token</b>.<br>2. Copy what it shows (the URL and the token; one at a time is fine) and paste it all into the box below.</p>
       <form id="f-inst" style="margin-top:8px">
-        <label>API trigger URL<input name="url" type="url" autocomplete="off" placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire"></label>
-        <label>Token<input name="token" type="password" autocomplete="off" placeholder="sk-ant-oat01-…"></label>
+        <textarea name="blob" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste here"></textarea>
         <span style="display:flex;gap:6px"><button class="abtn pri" type="submit">Save</button><button class="abtn" type="button" id="inst-test">Test</button></span>
         <p class="msg" id="m-inst"></p>
       </form>
@@ -1203,10 +1203,15 @@ body:not(.mlocked) .mlock-only{display:none!important}
   wire('f-ask', 'm-ask', function (e) { var t = e.text.value.trim(); if (!t) return 'Type your instruction first.'; return {action: 'instruction', data: {text: t, type: e.type.value, priority: e.priority.value}}; }, function (e, r) { return r && r.instant ? 'Sent. Your Chief of Staff is on it now. You get a phone alert when it is done.' : e && e.type && e.type.value === 'Research' ? 'Sent. The research desk picks it up at 1:10pm daily.' : 'Sent. Your Chief of Staff picks it up at the next run.'; }, false);
   wire('f-pay', 'm-add', function (e) { var a = Number(e.amount.value); if (!(a > 0)) return 'Enter the amount received.'; var p = products[e.product.value]; return {action: 'payment', data: {date: e.date.value, source: p[0], venture: p[1], customer: e.customer.value.trim(), amount: a}}; }, 'Payment logged. Well done.', true);
   wire('f-post', 'm-add', function (e) { var h = e.hook.value.trim(); if (!h) return 'Add the hook or title.'; return {action: 'post', data: {date: e.date.value, brand: e.brand.value, format: e.format.value, platforms: e.platforms.value, hook: h, link: e.link.value.trim()}}; }, 'Post logged. Keep the streak going.', true);
+  // One box: pick the trigger URL and the token out of whatever was pasted. A part pasted earlier is kept on this phone until both are in.
   wire('f-inst', 'm-inst', function (e) {
-    var u = e.url.value.trim(), t = e.token.value.trim();
-    if (!/^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/[^/]+\/fire$/.test(u)) return 'Paste the full URL from the API trigger. It ends in /fire.';
-    if (!/^sk-ant-oat01-/.test(t)) return 'Paste the token. It starts with sk-ant-oat01-.';
+    var b = e.blob.value, u = (b.match(/https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/[A-Za-z0-9_\-]+\/fire/) || [])[0] || store.get('cos_inst_url') || '';
+    var t = (b.match(/sk-ant-oat01-[A-Za-z0-9_\-]+/) || [])[0] || store.get('cos_inst_tok') || '';
+    if (u) store.set('cos_inst_url', u); if (t) store.set('cos_inst_tok', t);
+    e.blob.value = '';
+    if (!u) return 'Got the token. Now copy the URL (it ends in /fire) and paste it here.';
+    if (!t) return 'Got the URL. Now tap Generate token, copy it and paste it here.';
+    store.set('cos_inst_url', ''); store.set('cos_inst_tok', '');
     return {action: 'setRoutine', data: {url: u, token: t}};
   }, 'Saved. Tap Test to check it.', false);
   $('inst-test').addEventListener('click', function () {
