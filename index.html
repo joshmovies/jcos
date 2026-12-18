@@ -208,13 +208,32 @@ body:not(.mlocked) .mlock-only{display:none!important}
 .pin[hidden]{display:none}
 .pin .card{width:100%;max-width:340px;margin:0}
 .pin input{font-size:24px;letter-spacing:.4em;text-align:center}
+/* 18 Dec 2026 tidy-up: calmer cards, section headings, card headers with counts */
+.card{border-color:rgba(58,50,36,.7);box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 6px 18px rgba(0,0,0,.18);padding:16px 16px 14px}
+.sec{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold2);font-weight:700}
+.sec::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(212,167,63,.45),transparent)}
+.ch{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+.ch .label{margin:0}
+.cnt{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:rgba(212,167,63,.16);color:var(--gold2);font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+.cnt:empty{display:none}
+.note{margin:8px 0 0;font-size:12.5px;color:var(--mut);border-top:1px dashed var(--line);padding-top:8px}
+.list li{padding:11px 0}
+.top{position:sticky;top:0;z-index:8;background:linear-gradient(var(--bg) 75%,rgba(20,17,12,0));padding:calc(var(--safe-t) + 6px) 0 12px;margin-top:calc(-1 * var(--safe-t) - 8px)}
+.topbtns{display:flex;gap:8px}
+.iconbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;vertical-align:middle}
+.iconbtn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold2)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.setrow:first-of-type{border-top:0}
+.setgrp+.setgrp{border-top:1px solid var(--line)}
+.setgrp .sub{margin:0 0 12px}
+input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var(--gold)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div><small id="greet">Hello</small><h1 class="serif">Chief of Staff</h1></div>
-    <button class="iconbtn" id="refresh" aria-label="Refresh">↻</button>
+    <div class="topbtns"><button class="iconbtn" id="refresh" aria-label="Refresh">↻</button><button class="iconbtn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
   <p class="stale" id="stale" hidden></p>
 
@@ -262,46 +281,51 @@ body:not(.mlocked) .mlock-only{display:none!important}
       <div class="cd" id="t-cd"></div>
     </div>
     <div class="rally" role="note">Return to the Fight, Return to action, Return to Obedience, Return to action,<b>JUMP OUT OF FEAR!!</b></div>
+    <div class="sec">Do now</div>
     <div class="card">
-      <p class="label">Priority today</p>
+      <div class="ch"><p class="label">Priority today</p><span class="cnt" id="c-tasks"></span></div>
       <ul class="list" id="t-tasks"></ul>
       <details class="more" id="t-tasks-more" hidden><summary></summary><ul class="list" id="t-tasks-rest"></ul></details>
     </div>
     <div class="card" id="t-out-card" hidden>
-      <p class="label">Ready to send</p>
+      <div class="ch"><p class="label">Ready to send</p><span class="cnt" id="c-out"></span></div>
       <ul class="list" id="t-out"></ul>
       <p class="sub" style="margin:8px 0 0">Emails your Chief of Staff wrote when you asked. Nothing goes out until you tap Send.</p>
     </div>
     <div class="card" id="t-apps-card" hidden>
-      <p class="label">Applications to approve</p>
+      <div class="ch"><p class="label">Applications to approve</p><span class="cnt" id="c-apps"></span></div>
       <ul class="list" id="t-apps"></ul>
-      <p class="sub" style="margin:8px 0 0">Approve starts your Chief of Staff on it straight away when instant runs are on (Settings). Otherwise it goes in at the next opportunity run.</p>
-    </div>
-    <div class="card" id="t-install" data-money hidden>
-      <p class="label">Using JCOS from your home screen?</p>
-      <p class="sub" style="margin:0 0 10px">Your home-screen app keeps its own login. Copy this code, open JCOS from the home screen and paste it there.</p>
-      <div class="acts"><button class="abtn pri" id="copy-login-2" type="button">Copy login code</button></div>
+      <details class="more" id="t-apps-more" hidden><summary></summary><ul class="list" id="t-apps-rest"></ul></details>
+      <p class="note">Approve sends it now. Anything you leave for 24 hours is checked thoroughly and sent for you, or skipped if it fails the check.</p>
     </div>
     <div class="card" id="t-blog-card" hidden>
       <div style="display:flex;justify-content:space-between;align-items:center"><p class="label" style="margin:0">Today's blog post</p><a class="chip" href="https://blog.joshuaediale.com/" target="_blank" rel="noopener">MusicMentor</a></div>
       <div id="t-blog"></div>
     </div>
     <div class="card" id="t-inbox-card">
-      <div style="display:flex;justify-content:space-between;align-items:center"><p class="label" style="margin:0">Inbox watch</p><span style="display:flex;gap:6px;align-items:center"><select class="ibmax" id="t-inbox-max" aria-label="Emails to show"><option value="2">Show 2</option><option value="3">Show 3</option><option value="4">Show 4</option></select><span class="chip" id="t-inbox-mode"></span></span></div>
+      <div class="ch"><p class="label">Inbox watch</p><span style="display:flex;gap:6px;align-items:center"><select class="ibmax" id="t-inbox-max" aria-label="Emails to show"><option value="2">Show 2</option><option value="3">Show 3</option><option value="4">Show 4</option></select><span class="chip" id="t-inbox-mode"></span></span></div>
       <ul class="list" id="t-inbox"></ul>
       <details class="more" id="t-inbox-more" hidden><summary></summary><div id="t-inbox-rest"></div></details>
+      <p class="note" id="t-inbox-note" hidden></p>
     </div>
     <div class="card">
-      <p class="label">Follow-ups due</p>
+      <div class="ch"><p class="label">Follow-ups due</p><span class="cnt" id="c-people"></span></div>
       <ul class="list" id="t-people"></ul>
     </div>
+    <div class="sec">Updates</div>
     <div class="card">
-      <p class="label">Content today</p>
+      <div class="ch"><p class="label">Content today</p><span class="cnt" id="c-content"></span></div>
       <ul class="list" id="t-content"></ul>
+      <details class="more" id="t-content-more" hidden><summary></summary><ul class="list" id="t-content-rest"></ul></details>
     </div>
     <div class="card">
       <p class="label">Latest reports</p>
       <ul class="list" id="t-reports"></ul>
+    </div>
+    <div class="card" id="t-install" data-money hidden>
+      <p class="label">Using JCOS from your home screen?</p>
+      <p class="sub" style="margin:0 0 10px">Your home-screen app keeps its own login. Copy this code, open JCOS from the home screen and paste it there.</p>
+      <div class="acts"><button class="abtn pri" id="copy-login-2" type="button">Copy login code</button></div>
     </div>
   </section>
 
@@ -408,6 +432,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
     <div class="card">
       <p class="label">Recent decisions</p>
       <ul class="list" id="k-decisions"></ul>
+      <details class="more" id="k-decisions-more" hidden><summary></summary><ul class="list" id="k-decisions-rest"></ul></details>
     </div>
   </section>
 
@@ -445,8 +470,10 @@ body:not(.mlocked) .mlock-only{display:none!important}
       </form>
       <p class="msg" id="m-add"></p>
     </div>
+  </section>
+<section class="view" id="v-settings">
     <div class="card">
-      <p class="label">Settings</p>
+      <h2 class="serif" style="font-size:22px;margin-bottom:4px">Settings</h2>
       <p class="sub">Connected to your Google Sheets.<span data-money> <a href="#" id="copy-login">Copy login code</a> · <a href="#" id="disconnect">Disconnect this phone</a></span></p>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
         <span>Money privacy</span>
@@ -466,13 +493,16 @@ body:not(.mlocked) .mlock-only{display:none!important}
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
         <span>Instant runs</span><span class="chip" id="inst-state">Off</span>
       </div>
-      <p class="sub" style="margin-top:6px">With this on, hand-offs and application approvals start your Claude Chief of Staff at once (up to 15 a day).</p>
-      <p class="sub" style="margin-top:6px">1. Tap <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">Open my tasks</a>, open <b>Chief of Staff – Instant (from JCOS)</b>, add an <b>API</b> trigger and tap <b>Generate token</b>.<br>2. Copy what it shows (the URL and the token; one at a time is fine) and paste it all into the box below.</p>
+      <p class="sub" style="margin-top:6px">Hand-offs and application approvals start your Claude Chief of Staff the moment you send them (up to 15 a day).</p>
+      <div id="inst-setup">
+      <p class="sub" style="margin-top:6px">1. Tap <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">Open my tasks</a>, open <b>JCOS Instant</b>, add an <b>API</b> trigger and tap <b>Generate token</b>.<br>2. Copy what it shows (the URL and the token; one at a time is fine) and paste it all into the box below.</p>
       <form id="f-inst" style="margin-top:8px">
         <textarea name="blob" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste here"></textarea>
-        <span style="display:flex;gap:6px"><button class="abtn pri" type="submit">Save</button><button class="abtn" type="button" id="inst-test">Test</button></span>
-        <p class="msg" id="m-inst"></p>
+        <span style="display:flex;gap:6px"><button class="abtn pri" type="submit">Save</button></span>
       </form>
+      </div>
+      <span style="display:flex;gap:6px;margin-top:8px"><button class="abtn" type="button" id="inst-test">Test</button><button class="abtn" type="button" id="inst-change" hidden>Change connection</button></span>
+      <p class="msg" id="m-inst"></p>
     </div>
   </section>
 </div>
@@ -570,8 +600,12 @@ body:not(.mlocked) .mlock-only{display:none!important}
   function show(v) {
     document.querySelectorAll('.view').forEach(function (s) { s.classList.toggle('on', s.id === 'v-' + v); });
     document.querySelectorAll('.nav button').forEach(function (b) { if (b.dataset.v === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if ($('gear')) $('gear').setAttribute('aria-pressed', String(v === 'settings'));
+    if (v !== 'settings') lastView = v;
     store.set('cos_view', v); window.scrollTo(0, 0);
   }
+  var lastView = 'today';
+  $('gear').addEventListener('click', function () { show(document.getElementById('v-settings').classList.contains('on') ? lastView : 'settings'); });
   document.querySelectorAll('.nav button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.v); }); });
 
   // ---------- API ----------
@@ -784,7 +818,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
     var ul = $('t-tasks'); ul.replaceChildren();
     var tmore = $('t-tasks-more'), trest = $('t-tasks-rest'); trest.replaceChildren();
     var topN = pri.slice(0, 4), restN = pri.slice(4);
-    tmore.hidden = !restN.length;
+    tmore.hidden = !restN.length; $('c-tasks').textContent = pri.length || '';
     tmore.querySelector('summary').textContent = restN.length + ' more priorit' + (restN.length > 1 ? 'ies' : 'y');
     if (!pri.length) empty(ul, 'Nothing urgent. Pick your next task from the sheet.');
     function taskLi(t) {
@@ -817,10 +851,15 @@ body:not(.mlocked) .mlock-only{display:none!important}
     // Applications to approve (Opportunities rows with Status "Draft ready")
     var seenApps = {}; try { seenApps = JSON.parse(store.get('cos_apps_done') || '{}'); } catch (e) {}
     var apps = (D.opps || []).filter(function (o) { return /^draft ready/i.test(o.Status || '') && !seenApps[o['Source / link'] || o.Opportunity]; });
-    var ua = $('t-apps'); ua.replaceChildren(); $('t-apps-card').hidden = !apps.length;
-    apps.forEach(function (o) {
+    apps.sort(function (a, b) { return (Number(b['Fit (1-5)']) || 0) - (Number(a['Fit (1-5)']) || 0); });
+    var ua = $('t-apps'); ua.replaceChildren(); $('t-apps-card').hidden = !apps.length; $('c-apps').textContent = apps.length || '';
+    var uar = $('t-apps-rest'); uar.replaceChildren(); $('t-apps-more').hidden = apps.length <= 2;
+    $('t-apps-more').querySelector('summary').textContent = (apps.length - 2) + ' more waiting';
+    var seenAt = D.appsSeen || {};
+    apps.forEach(function (o, idx) {
       var key = o['Source / link'] || o.Opportunity;
-      var li = item(o.Opportunity, [o['Value (₦)'], o['Fit (1-5)'] ? 'Fit ' + o['Fit (1-5)'] + '/5' : '', o['Next step']].filter(Boolean).join(' · '));
+      var first = seenAt[String(o.Opportunity).trim()], hrs = first ? Math.max(0, Math.ceil((first + 864e5 - Date.now()) / 36e5)) : null;
+      var li = item(o.Opportunity, [o['Fit (1-5)'] ? 'Fit ' + o['Fit (1-5)'] + '/5' : '', o['Value (₦)'], hrs != null ? 'Auto-check in ' + hrs + 'h' : ''].filter(Boolean).join(' · '));
       var acts = el('div', 'acts');
       if (o['Draft link']) { var dl = el('a', 'abtn', 'Read draft'); dl.href = o['Draft link']; dl.target = '_blank'; dl.rel = 'noopener'; acts.append(dl); }
       if (/^https?:/.test(o['Source / link'] || '')) { var jl = el('a', 'abtn', 'Job'); jl.href = o['Source / link']; jl.target = '_blank'; jl.rel = 'noopener'; acts.append(jl); }
@@ -836,7 +875,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
         });
         acts.append(b);
       });
-      li.querySelector('.txt').append(acts); ua.append(li);
+      li.querySelector('.txt').append(acts); (idx < 2 ? ua : uar).append(li);
     });
 
     // Ready to send: emails written by chat or an avatar, waiting for his tap
@@ -860,7 +899,9 @@ body:not(.mlocked) .mlock-only{display:none!important}
       });
       acts.append(s, n); li.append(acts); uo.append(li);
     });
+    $('c-out').textContent = ob.length || '';
     $('inst-state').textContent = D.instant ? 'On' : 'Off'; $('inst-state').className = 'chip' + (D.instant ? ' done' : '');
+    if (!instEditing) { $('inst-setup').hidden = !!D.instant; $('inst-change').hidden = !D.instant; }
 
     // Inbox watch
     var ib = (D.inbox || []), ulb = $('t-inbox'); ulb.replaceChildren();
@@ -871,7 +912,11 @@ body:not(.mlocked) .mlock-only{display:none!important}
     var RANK = {'Urgent': 0, 'Needs reply': 1};
     // Emails leave the box after 24 hours if not attended to (the watcher also marks them "Done: Expired").
     var ageOk = function (r) { var m = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})/.exec(r.Checked || ''); return !m || Date.now() - Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4] - 1, +m[5]) < 864e5; };
-    var open_ = ib.filter(function (r) { return !/^Done/.test(r.Status || '') && ageOk(r); })
+    var important = function (r) { return r.Category === 'Urgent' || r.Category === 'Needs reply' || r['Act?'] === 'Yes'; };
+    var quiet = ib.filter(function (r) { return !/^Done/.test(r.Status || '') && ageOk(r) && !important(r); }).length;
+    $('t-inbox-note').hidden = !quiet;
+    $('t-inbox-note').textContent = quiet + ' other email' + (quiet > 1 ? 's' : '') + ' came in and ' + (quiet > 1 ? 'were' : 'was') + ' left out: nothing needed from you.';
+    var open_ = ib.filter(function (r) { return !/^Done/.test(r.Status || '') && ageOk(r) && important(r); })
       .map(function (r, i) { return [r, i]; }).sort(function (a, b) { return ((RANK[a[0].Category] != null ? RANK[a[0].Category] : (a[0]['Act?'] === 'Yes' ? 2 : 3)) - (RANK[b[0].Category] != null ? RANK[b[0].Category] : (b[0]['Act?'] === 'Yes' ? 2 : 3))) || a[1] - b[1]; }).map(function (x) { return x[0]; }), shown = open_.slice(0, MAX), rest = open_.slice(MAX);
     if (ib.length && !shown.length) empty(ulb, 'Nothing needs you right now.');
     var more = $('t-inbox-more'), restBox = $('t-inbox-rest'); restBox.replaceChildren();
@@ -918,7 +963,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
       if (done) row.append(el('span', 'chip done', r.Status.replace(/^Done: /, '✓ ')));
       else if (r['Act?'] === 'Yes') {
         if (r['Draft text']) row.append(sendBtn(r, li));
-        if (r['Draft saved'] === 'Yes' || r['Action type'] === 'reply') { var ol = el('a', 'abtn' + (r['Action type'] === 'reply' ? ' pri' : ''), r['Draft saved'] === 'Yes' ? 'Review reply in Gmail' : 'Reply in Gmail'); ol.href = link || '#'; ol.target = '_blank'; ol.rel = 'noopener'; row.append(ol); }
+        if (r['Draft saved'] === 'Yes' || r['Action type'] === 'reply') { var ol = el('a', 'abtn' + (r['Action type'] === 'reply' && !r['Draft text'] ? ' pri' : ''), r['Draft saved'] === 'Yes' ? 'Open in Gmail' : 'Reply in Gmail'); ol.href = link || '#'; ol.target = '_blank'; ol.rel = 'noopener'; row.append(ol); }
         var bt = BTN[r['Action type']];
         if (bt) row.append(actBtn(r, bt[0], bt[1], true));
         if (r['Action type'] !== 'add_task') row.append(actBtn(r, 'task', 'Add task', false));
@@ -930,7 +975,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
     // People
     var pp = D.people.filter(function (p) { return isDate(p['Next date']) && p['Next date'] <= today; });
     ul = $('t-people'); ul.replaceChildren();
-    if (!pp.length) empty(ul, 'No follow-ups due today.');
+    if (!pp.length) empty(ul, 'No follow-ups due today.'); $('c-people').textContent = pp.length || '';
     pp.forEach(function (p) {
       var li = item(p.Name + ' – ' + (p['Next action'] || 'follow up'), p['Next date'] < today ? 'Overdue · ' + p['Next date'] : 'Today', p['Next date'] < today), acts = el('div', 'acts');
       var wa = el('a', 'abtn', 'WhatsApp'); wa.href = 'https://wa.me/?text=' + encodeURIComponent('Hi ' + String(p.Name).split(' ')[0] + ', '); wa.target = '_blank'; wa.rel = 'noopener';
@@ -953,7 +998,9 @@ body:not(.mlocked) .mlock-only{display:none!important}
     var cc = D.content.filter(function (c) { return String(c.Date) === today; });
     ul = $('t-content'); ul.replaceChildren();
     if (!cc.length) empty(ul, 'No content planned for today yet.');
-    cc.forEach(function (c) { var li = item(c.Hook || c.Format || 'Content piece', [c.Brand, c.Format].filter(Boolean).join(' · ')); li.append(chip(c.Status || 'Idea')); ul.append(li); });
+    var cr = $('t-content-rest'); cr.replaceChildren(); $('t-content-more').hidden = cc.length <= 1; $('c-content').textContent = cc.length || '';
+    $('t-content-more').querySelector('summary').textContent = 'Show ' + (cc.length - 1) + ' more';
+    cc.forEach(function (c, i) { var li = item(c.Hook || c.Format || 'Content piece', [c.Brand, c.Format].filter(Boolean).join(' · ')); li.append(chip(c.Status || 'Idea')); (i < 1 ? ul : cr).append(li); });
 
     // Reports
     ul = $('t-reports'); ul.replaceChildren();
@@ -968,7 +1015,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
   }
 
   function renderAsk() {
-    var list = D.instructions || [];
+    var list = (D.instructions || []).filter(function (r) { return !/^(Approve|Skip|Auto-review) application:/i.test(r.Instruction || ''); });
     var needs = list.filter(function (r) { return /needs/i.test(r.Status); }).length;
     $('needs').hidden = !needs; $('needs').textContent = needs;
     var f = list.filter(function (r) {
@@ -1019,7 +1066,9 @@ body:not(.mlocked) .mlock-only{display:none!important}
     inc.forEach(function (r) { var li = item(r['Source / product'] || 'Payment', [r.Date, r.Customer].filter(Boolean).join(' · ')); li.append(el('b', '', naira(r['Amount (₦)']))); ul.append(li); });
     ul = $('k-decisions'); ul.replaceChildren();
     if (!D.decisions.length) empty(ul, 'No decisions logged.');
-    D.decisions.slice(0, 5).forEach(function (r) { ul.append(item(r.Decision, [r.Date, r.Venture].filter(Boolean).join(' · '))); });
+    var dr = $('k-decisions-rest'); dr.replaceChildren(); var dl = D.decisions.slice(0, 8);
+    $('k-decisions-more').hidden = dl.length <= 2; $('k-decisions-more').querySelector('summary').textContent = 'Show ' + (dl.length - 2) + ' more';
+    dl.forEach(function (r, i) { (i < 2 ? ul : dr).append(item(r.Decision, [r.Date, r.Venture].filter(Boolean).join(' · '))); });
     chart();
   }
 
@@ -1214,11 +1263,13 @@ body:not(.mlocked) .mlock-only{display:none!important}
     store.set('cos_inst_url', ''); store.set('cos_inst_tok', '');
     return {action: 'setRoutine', data: {url: u, token: t}};
   }, 'Saved. Tap Test to check it.', false);
+  var instEditing = false;
+  $('inst-change').addEventListener('click', function () { instEditing = true; $('inst-setup').hidden = false; $('inst-change').hidden = true; });
   $('inst-test').addEventListener('click', function () {
     alertMsg('m-inst', 'Testing…');
     api('POST', {action: 'routineTest'}).then(function (r) {
       alertMsg('m-inst', r && r.ok ? 'Working. Your Chief of Staff received the test and started straight away.' : 'Test failed. Check the URL and token, then save again.', !(r && r.ok));
-      if (r && r.ok) { if (D) D.instant = true; $('inst-state').textContent = 'On'; $('inst-state').className = 'chip done'; load(true); }
+      if (r && r.ok) { if (D) D.instant = true; instEditing = false; $('inst-state').textContent = 'On'; $('inst-state').className = 'chip done'; $('inst-setup').hidden = true; $('inst-change').hidden = false; load(true); }
     })
       .catch(function () { alertMsg('m-inst', 'Could not reach the backend.', true); });
   });
