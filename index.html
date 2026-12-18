@@ -267,10 +267,15 @@ body:not(.mlocked) .mlock-only{display:none!important}
       <ul class="list" id="t-tasks"></ul>
       <details class="more" id="t-tasks-more" hidden><summary></summary><ul class="list" id="t-tasks-rest"></ul></details>
     </div>
+    <div class="card" id="t-out-card" hidden>
+      <p class="label">Ready to send</p>
+      <ul class="list" id="t-out"></ul>
+      <p class="sub" style="margin:8px 0 0">Emails your Chief of Staff wrote when you asked. Nothing goes out until you tap Send.</p>
+    </div>
     <div class="card" id="t-apps-card" hidden>
       <p class="label">Applications to approve</p>
       <ul class="list" id="t-apps"></ul>
-      <p class="sub" style="margin:8px 0 0">Approve sends your yes to the next opportunity run. Email ones become Gmail drafts for you to send.</p>
+      <p class="sub" style="margin:8px 0 0">Approve starts your Chief of Staff on it straight away when instant runs are on (Settings). Otherwise it goes in at the next opportunity run.</p>
     </div>
     <div class="card" id="t-install" data-money hidden>
       <p class="label">Using JCOS from your home screen?</p>
@@ -346,7 +351,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
     <div id="m-handoff-pane" hidden>
     <div class="card">
       <h2 class="serif" style="font-size:22px;margin-bottom:6px">Ask your Chief of Staff</h2>
-      <p class="sub" style="margin-bottom:12px">Instructions, tasks and questions: picked up at the next run (6:40am daily). Research: 1:10pm daily, or on the date you give. Replies show below.</p>
+      <p class="sub" style="margin-bottom:12px">Your Chief of Staff starts on it straight away when instant runs are on (Settings). Otherwise it is picked up at the next run. Replies show below.</p>
       <form id="f-ask">
         <textarea name="text" placeholder="e.g. Draft a reply to the choir director confirming Sunday rehearsal"></textarea>
         <div class="row2">
@@ -458,6 +463,16 @@ body:not(.mlocked) .mlock-only{display:none!important}
         <span style="display:flex;gap:6px"><button class="abtn" type="button" id="push-on">Turn on notifications</button><button class="abtn" type="button" id="push-test" hidden>Test</button></span>
       </div>
       <p class="sub" id="push-msg" style="margin-top:6px">Check-ins pop up on your iPhone even when JCOS is closed. Tapping one opens JCOS on the Talk tab.</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
+        <span>Instant runs</span><span class="chip" id="inst-state">Off</span>
+      </div>
+      <p class="sub" style="margin-top:6px">With this on, hand-offs and application approvals start your Claude Chief of Staff at once instead of waiting for the next scheduled run (up to 15 a day).</p>
+      <form id="f-inst" style="margin-top:8px">
+        <label>API trigger URL<input name="url" type="url" autocomplete="off" placeholder="https://api.anthropic.com/v1/claude_code/routines/…/fire"></label>
+        <label>Token<input name="token" type="password" autocomplete="off" placeholder="sk-ant-oat01-…"></label>
+        <span style="display:flex;gap:6px"><button class="abtn pri" type="submit">Save</button><button class="abtn" type="button" id="inst-test">Test</button></span>
+        <p class="msg" id="m-inst"></p>
+      </form>
     </div>
   </section>
 </div>
@@ -649,6 +664,29 @@ body:not(.mlocked) .mlock-only{display:none!important}
     });
     return b;
   }
+  // Send the drafted reply now. Edit opens the text so he can change it first.
+  function sendBtn(r, li) {
+    var wrap = el('span', ''), b = el('button', 'abtn pri', 'Send reply'), ed = el('button', 'abtn', 'Edit'), box = null;
+    wrap.style.cssText = 'display:contents';
+    ed.addEventListener('click', function () {
+      if (box) return;
+      box = el('textarea'); box.value = r['Draft text']; box.style.marginTop = '8px';
+      li.insertBefore(box, b.closest('.acts')); ed.hidden = true; box.focus();
+    });
+    b.addEventListener('click', function () {
+      var who = r.From || 'the sender';
+      if (!confirm('Send this reply to ' + who + ' now?')) return;
+      b.disabled = true; b.textContent = 'Sending…';
+      api('POST', {action: 'sendReply', data: {id: r['Message ID'], text: box ? box.value : ''}}).then(function (res) {
+        if (!res.ok) throw new Error(res.error);
+        r.Status = 'Done: Reply sent'; burst(); render();
+      }).catch(function (e) {
+        b.disabled = false; b.textContent = 'Send reply';
+        $('stale').hidden = false; $('stale').textContent = e.message === 'unknown_action' ? 'Backend not updated yet.' : 'Could not send. Try again or open it in Gmail.';
+      });
+    });
+    wrap.append(b, ed); return wrap;
+  }
   // Done / Discard: the card leaves the box at once; the sheet is updated in the background.
   function clearBtn(r, what, label) {
     var b = el('button', 'abtn' + (what === 'attended' ? ' ok' : ''), label);
@@ -761,7 +799,16 @@ body:not(.mlocked) .mlock-only{display:none!important}
           D.tasks.forEach(function (x) { if (x.Task === target) x.Status = 'Done'; }); burst(); setTimeout(render, 700);
         }).catch(function () { b.disabled = false; b.classList.remove('done'); b.textContent = ''; alertMsg('m-add', 'Could not mark it done. Try again.', true); });
       });
-      li.prepend(b); return li;
+      li.prepend(b);
+      var mv = el('button', 'abtn', 'Tomorrow'); mv.style.cssText = 'margin-left:auto;align-self:center;font-size:12px;padding:5px 10px';
+      mv.addEventListener('click', function () {
+        var tm = new Date(Date.parse(today) + 864e5).toISOString().slice(0, 10); mv.disabled = true; mv.textContent = '…';
+        api('POST', {action: 'taskMove', data: {task: target, due: tm}}).then(function (r) {
+          if (!r.ok) throw new Error(r.error);
+          D.tasks.forEach(function (x) { if (x.Task === target) x.Due = tm; }); render();
+        }).catch(function () { mv.disabled = false; mv.textContent = 'Tomorrow'; alertMsg('m-add', 'Could not move it. Try again.', true); });
+      });
+      li.append(mv); return li;
     }
     topN.forEach(function (t) { ul.append(taskLi(t)); });
     restN.forEach(function (t) { trest.append(taskLi(t)); });
@@ -784,12 +831,36 @@ body:not(.mlocked) .mlock-only{display:none!important}
           api('POST', {action: 'instruction', data: {text: a[1] + ': ' + o.Opportunity + ' | ' + (o['Source / link'] || ''), type: 'Instruction', priority: a[2] ? 'Urgent' : 'Normal'}}).then(function (r) {
             if (!r.ok) throw new Error(r.error);
             seenApps[key] = a[0]; store.set('cos_apps_done', JSON.stringify(seenApps)); if (a[2]) burst(); setTimeout(render, 300);
+            if (a[2]) { $('stale').hidden = false; $('stale').textContent = r.instant ? 'Approved. Your Chief of Staff is applying now.' : 'Approved. It goes in at the next opportunity run.'; }
           }).catch(function () { acts.querySelectorAll('button').forEach(function (x) { x.disabled = false; }); $('stale').hidden = false; $('stale').textContent = 'Could not send that. Check your connection and try again.'; });
         });
         acts.append(b);
       });
       li.querySelector('.txt').append(acts); ua.append(li);
     });
+
+    // Ready to send: emails written by chat or an avatar, waiting for his tap
+    var ob = D.outbox || [], uo = $('t-out'); uo.replaceChildren(); $('t-out-card').hidden = !ob.length;
+    ob.slice().reverse().forEach(function (x) {
+      var li = el('li', 'mail'), tx = el('textarea'), acts = el('div', 'acts');
+      li.append(el('div', 'mfrom', 'To ' + x.to), el('div', 'msubj', x.subject));
+      tx.value = x.body; tx.style.marginTop = '8px'; li.append(tx);
+      var s = el('button', 'abtn pri', 'Send'), n = el('button', 'abtn', 'Not now');
+      s.addEventListener('click', function () {
+        if (!confirm('Send this email to ' + x.to + ' now?')) return;
+        s.disabled = n.disabled = true; s.textContent = 'Sending…';
+        api('POST', {action: 'outboxSend', data: {id: x.id, body: tx.value}}).then(function (r) {
+          if (!r.ok) throw new Error(r.error);
+          D.outbox = (D.outbox || []).filter(function (y) { return y.id !== x.id; }); burst(); render();
+        }).catch(function () { s.disabled = n.disabled = false; s.textContent = 'Send'; $('stale').hidden = false; $('stale').textContent = 'Could not send. Try again.'; });
+      });
+      n.addEventListener('click', function () {
+        n.disabled = true;
+        api('POST', {action: 'outboxDiscard', data: {id: x.id}}).then(function () { D.outbox = (D.outbox || []).filter(function (y) { return y.id !== x.id; }); render(); });
+      });
+      acts.append(s, n); li.append(acts); uo.append(li);
+    });
+    $('inst-state').textContent = D.instant ? 'On' : 'Off'; $('inst-state').className = 'chip' + (D.instant ? ' done' : '');
 
     // Inbox watch
     var ib = (D.inbox || []), ulb = $('t-inbox'); ulb.replaceChildren();
@@ -846,6 +917,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
       var row = el('div', 'acts');
       if (done) row.append(el('span', 'chip done', r.Status.replace(/^Done: /, '✓ ')));
       else if (r['Act?'] === 'Yes') {
+        if (r['Draft text']) row.append(sendBtn(r, li));
         if (r['Draft saved'] === 'Yes' || r['Action type'] === 'reply') { var ol = el('a', 'abtn' + (r['Action type'] === 'reply' ? ' pri' : ''), r['Draft saved'] === 'Yes' ? 'Review reply in Gmail' : 'Reply in Gmail'); ol.href = link || '#'; ol.target = '_blank'; ol.rel = 'noopener'; row.append(ol); }
         var bt = BTN[r['Action type']];
         if (bt) row.append(actBtn(r, bt[0], bt[1], true));
@@ -859,7 +931,23 @@ body:not(.mlocked) .mlock-only{display:none!important}
     var pp = D.people.filter(function (p) { return isDate(p['Next date']) && p['Next date'] <= today; });
     ul = $('t-people'); ul.replaceChildren();
     if (!pp.length) empty(ul, 'No follow-ups due today.');
-    pp.forEach(function (p) { ul.append(item(p.Name + ' – ' + (p['Next action'] || 'follow up'), p['Next date'] < today ? 'Overdue · ' + p['Next date'] : 'Today', p['Next date'] < today)); });
+    pp.forEach(function (p) {
+      var li = item(p.Name + ' – ' + (p['Next action'] || 'follow up'), p['Next date'] < today ? 'Overdue · ' + p['Next date'] : 'Today', p['Next date'] < today), acts = el('div', 'acts');
+      var wa = el('a', 'abtn', 'WhatsApp'); wa.href = 'https://wa.me/?text=' + encodeURIComponent('Hi ' + String(p.Name).split(' ')[0] + ', '); wa.target = '_blank'; wa.rel = 'noopener';
+      acts.append(wa);
+      [['✓ Done', ''], ['In 3 days', new Date(Date.parse(today) + 3 * 864e5).toISOString().slice(0, 10)]].forEach(function (x) {
+        var b = el('button', 'abtn' + (x[1] ? '' : ' ok'), x[0]);
+        b.addEventListener('click', function () {
+          acts.querySelectorAll('button').forEach(function (y) { y.disabled = true; });
+          api('POST', {action: 'followUp', data: {name: p.Name, next: x[1]}}).then(function (r) {
+            if (!r.ok) throw new Error(r.error);
+            p['Last contact'] = today; p['Next date'] = x[1] || 'TO CONFIRM'; if (!x[1]) burst(); render();
+          }).catch(function () { acts.querySelectorAll('button').forEach(function (y) { y.disabled = false; }); $('stale').hidden = false; $('stale').textContent = 'Could not update that follow-up. Try again.'; });
+        });
+        acts.append(b);
+      });
+      li.querySelector('.txt').append(acts); ul.append(li);
+    });
 
     // Content
     var cc = D.content.filter(function (c) { return String(c.Date) === today; });
@@ -1104,7 +1192,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
       var b = f.querySelector('button[type=submit]'); b.disabled = true; alertMsg(msgId, 'Saving…');
       api('POST', out).then(function (r) {
         if (!r.ok) throw new Error(r.error);
-        alertMsg(msgId, typeof okText === 'function' ? okText(f.elements) : okText); f.querySelectorAll('input[type=text],input[type=number],input[type=url],textarea').forEach(function (i) { i.value = ''; });
+        alertMsg(msgId, typeof okText === 'function' ? okText(f.elements, r) : okText); f.querySelectorAll('input[type=text],input[type=number],input[type=url],textarea').forEach(function (i) { i.value = ''; });
         if (party) burst(); load(true);
       }).catch(function (e) { alertMsg(msgId, e.message === 'bad_key' ? 'Access key refused.' : 'Not saved. Check your connection and try again.', true); })
         .then(function () { b.disabled = false; });
@@ -1112,9 +1200,20 @@ body:not(.mlocked) .mlock-only{display:none!important}
   }
   var products = {dfy: ['DFY AI assistant setup', 'AI Assistants'], blueprint: ["Lead Singer's Mastery Blueprint", 'JEMI'], e2p: ['Execute-to-Profit', 'Doers Republik'], coaching: ['1-1 coaching', 'JEMI'], other: ['Other', 'Other']};
   (function () { var f = $('f-ask'), ph = f.text.placeholder; f.type.addEventListener('change', function () { f.text.placeholder = f.type.value === 'Research' ? 'e.g. Cost of Facebook ads in Nigeria for a ₦50k budget. For the course launch. By Friday.' : ph; }); })();
-  wire('f-ask', 'm-ask', function (e) { var t = e.text.value.trim(); if (!t) return 'Type your instruction first.'; return {action: 'instruction', data: {text: t, type: e.type.value, priority: e.priority.value}}; }, function (e) { return e && e.type && e.type.value === 'Research' ? 'Sent. The research desk picks it up at 1:10pm daily.' : 'Sent. Your Chief of Staff picks it up at the next run.'; }, false);
+  wire('f-ask', 'm-ask', function (e) { var t = e.text.value.trim(); if (!t) return 'Type your instruction first.'; return {action: 'instruction', data: {text: t, type: e.type.value, priority: e.priority.value}}; }, function (e, r) { return r && r.instant ? 'Sent. Your Chief of Staff is on it now. You get a phone alert when it is done.' : e && e.type && e.type.value === 'Research' ? 'Sent. The research desk picks it up at 1:10pm daily.' : 'Sent. Your Chief of Staff picks it up at the next run.'; }, false);
   wire('f-pay', 'm-add', function (e) { var a = Number(e.amount.value); if (!(a > 0)) return 'Enter the amount received.'; var p = products[e.product.value]; return {action: 'payment', data: {date: e.date.value, source: p[0], venture: p[1], customer: e.customer.value.trim(), amount: a}}; }, 'Payment logged. Well done.', true);
   wire('f-post', 'm-add', function (e) { var h = e.hook.value.trim(); if (!h) return 'Add the hook or title.'; return {action: 'post', data: {date: e.date.value, brand: e.brand.value, format: e.format.value, platforms: e.platforms.value, hook: h, link: e.link.value.trim()}}; }, 'Post logged. Keep the streak going.', true);
+  wire('f-inst', 'm-inst', function (e) {
+    var u = e.url.value.trim(), t = e.token.value.trim();
+    if (!/^https:\/\/api\.anthropic\.com\/v1\/claude_code\/routines\/[^/]+\/fire$/.test(u)) return 'Paste the full URL from the API trigger. It ends in /fire.';
+    if (!/^sk-ant-oat01-/.test(t)) return 'Paste the token. It starts with sk-ant-oat01-.';
+    return {action: 'setRoutine', data: {url: u, token: t}};
+  }, 'Saved. Tap Test to check it.', false);
+  $('inst-test').addEventListener('click', function () {
+    alertMsg('m-inst', 'Testing…');
+    api('POST', {action: 'routineTest'}).then(function (r) { alertMsg('m-inst', r && r.ok ? 'Working. A test run has started; you get a phone alert when it finishes.' : 'Test failed. Check the URL and token, then save again.', !(r && r.ok)); })
+      .catch(function () { alertMsg('m-inst', 'Could not reach the backend.', true); });
+  });
   wire('f-task', 'm-add', function (e) { var t = e.task.value.trim(); if (!t) return 'Type the task first.'; return {action: 'task', data: {task: t, venture: e.venture.value, priority: e.priority.value, due: e.due.value}}; }, 'Task added.', false);
   document.querySelectorAll('.tabs button').forEach(function (b) {
     b.addEventListener('click', function () { document.querySelectorAll('.tabs button').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); }); document.querySelectorAll('.addf').forEach(function (f) { f.hidden = f.id !== b.dataset.t; }); $('m-add').textContent = ''; });
