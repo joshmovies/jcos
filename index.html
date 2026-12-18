@@ -9,10 +9,16 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Chief of Staff">
+<script>(function(){try{var t=localStorage.getItem("cos_theme")||"auto";var l=t==="light"||(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.setAttribute("data-theme",l?"light":"dark");}catch(e){}})();</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <style>
+:root{--navbg:rgba(20,17,12,.96);--topfade:rgba(20,17,12,0)}
+html[data-theme="light"]{--bg:#f6f1e7;--panel:#fffcf6;--panel2:#f1eadc;--line:#e2d7c2;--fg:#1f1a12;--mut:#6c614d;--gold:#a87a12;--gold2:#d9aa3c;--ok:#23804c;--bad:#c0442c;--navbg:rgba(246,241,231,.96);--topfade:rgba(246,241,231,0);color-scheme:light}
+html[data-theme="light"] .card{border-color:var(--line)!important;box-shadow:0 1px 2px rgba(60,45,20,.06),0 6px 18px rgba(60,45,20,.06)!important}
+html[data-theme="light"] .sec,html[data-theme="light"] .cnt{color:var(--gold)}
+html[data-theme="light"] .pin{background:rgba(40,30,15,.45)}
 :root{--bg:#14110c;--panel:#1e1a13;--panel2:#262117;--line:#3a3224;--fg:#f5efe3;--mut:#b3a88f;--gold:#d4a73f;--gold2:#f0c96a;--ok:#5cc28a;--bad:#e8735f;--r:16px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
 [hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -74,7 +80,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 .wins b{display:block;font-family:Georgia,serif;font-weight:400;font-size:26px}
 .wins span{font-size:11px;color:var(--mut)}
 #m-chart text,#k-week text{fill:var(--mut);font-size:11px}
-.nav{position:fixed;left:0;right:0;bottom:0;background:rgba(20,17,12,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--safe-b));z-index:9}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--navbg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;padding:6px 6px calc(6px + var(--safe-b));z-index:9}
 .nav button{flex:1;background:none;border:0;color:var(--mut);font:inherit;font-size:11px;padding:6px 0;display:grid;justify-items:center;gap:2px;cursor:pointer;position:relative}
 .nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
 .nav button[aria-current="page"]{color:var(--gold)}
@@ -218,7 +224,7 @@ body:not(.mlocked) .mlock-only{display:none!important}
 .cnt:empty{display:none}
 .note{margin:8px 0 0;font-size:12.5px;color:var(--mut);border-top:1px dashed var(--line);padding-top:8px}
 .list li{padding:11px 0}
-.top{position:sticky;top:0;z-index:8;background:linear-gradient(var(--bg) 75%,rgba(20,17,12,0));padding:calc(var(--safe-t) + 6px) 0 12px;margin-top:calc(-1 * var(--safe-t) - 8px)}
+.top{position:sticky;top:0;z-index:8;background:linear-gradient(var(--bg) 75%,var(--topfade));padding:calc(var(--safe-t) + 6px) 0 12px;margin-top:calc(-1 * var(--safe-t) - 8px)}
 .topbtns{display:flex;gap:8px}
 .iconbtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;vertical-align:middle}
 .iconbtn[aria-pressed="true"]{border-color:var(--gold);color:var(--gold2)}
@@ -251,6 +257,15 @@ input.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:
 input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:translateX(20px)}
 .top .stale{margin:2px 0 0;text-align:left;font-size:12px}
 .top{background:var(--bg)!important}
+.st-seg{display:flex;gap:4px;flex:none}.st-seg button{padding:7px 10px;font-size:13px}
+.gem-bar{margin-top:8px}.gem-bar i.low{background:var(--bad)}
+.mic{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);cursor:pointer;display:grid;place-items:center}
+.mic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mic.rec{background:var(--bad);border-color:var(--bad);color:#fff;animation:pulse 1.2s ease-in-out infinite}
+.mic.busy{opacity:.6}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(232,115,95,.25)}}
+.voice-note{font-size:12px;color:var(--mut);text-align:center;margin:0 0 4px}
+.speak{background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;padding:4px 0 0;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -290,10 +305,10 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       </div>
       <svg class="ring" viewBox="0 0 100 100" role="img" id="t-ring" aria-label="Share of target">
         <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c96a"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs>
-        <circle cx="50" cy="50" r="44" fill="none" stroke="#3a3224" stroke-width="9"/>
+        <circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" style="stroke:var(--line)" stroke-width="9"/>
         <circle class="arc" id="t-arc" cx="50" cy="50" r="44" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="276.46" stroke-dashoffset="276.46"/>
-        <text x="50" y="47" text-anchor="middle" dominant-baseline="central" font-size="22" font-family="Georgia,serif" fill="#f5efe3" id="t-pct">0%</text>
-        <text x="50" y="66" text-anchor="middle" font-size="9" fill="#b3a88f">of target</text>
+        <text x="50" y="47" text-anchor="middle" dominant-baseline="central" font-size="22" font-family="Georgia,serif" style="fill:var(--fg)" id="t-pct">0%</text>
+        <text x="50" y="66" text-anchor="middle" font-size="9" style="fill:var(--mut)">of target</text>
       </svg></div>
       <div class="bar"><i id="t-bar"></i></div>
       <p class="sub">Need <b id="t-perday">—</b> a day · <b id="t-days">—</b> days left</p>
@@ -364,8 +379,10 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       <div class="chips" id="chips">
         <button>What should I do next?</button><button data-money>How far am I from ₦500k?</button><button>Plan my afternoon</button><button>What's overdue?</button>
       </div>
+      <p class="voice-note" id="voice-note" hidden></p>
       <form class="composer" id="f-chat">
         <textarea name="text" rows="1" placeholder="Message your Chief of Staff"></textarea>
+        <button class="mic" type="button" id="mic" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="send" type="submit" aria-label="Send">➤</button>
       </form>
       <p class="chatnote">Instant answers from your trackers. Emails, research and sending go to your full Chief of Staff. <a href="#" id="clear-chat">Clear chat</a></p>
@@ -497,6 +514,14 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
 <section class="view" id="v-settings">
     <h2 class="serif st-h">Settings</h2>
 
+    <p class="st-cap">Appearance</p>
+    <div class="st-group">
+      <div class="st-row">
+        <div class="st-t"><b>Theme</b><small>Auto follows your iPhone.</small></div>
+        <span class="seg st-seg" id="theme-seg"><button type="button" data-t="auto">Auto</button><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button></span>
+      </div>
+    </div>
+
     <p class="st-cap">Privacy</p>
     <div class="st-group">
       <div class="st-row">
@@ -519,6 +544,10 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
 
     <p class="st-cap">Automation</p>
     <div class="st-group">
+      <div class="st-row st-col">
+        <div class="st-t"><b>Gemini today</b><small id="gem-msg">Loading…</small></div>
+        <div class="bar gem-bar"><i id="gem-bar"></i></div>
+      </div>
       <div class="st-row">
         <div class="st-t"><b>Instant runs <span class="chip" id="inst-state">Off</span></b><small>Hand-offs and approvals start straight away (up to 15 a day).</small></div>
         <span class="st-c"><button class="abtn" type="button" id="inst-test">Test</button></span>
@@ -534,10 +563,15 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       <p class="msg st-msg" id="m-inst"></p>
     </div>
 
+    <p class="st-cap">Account</p>
+    <div class="st-group">
+      <div class="st-row"><div class="st-t"><b>Logged in</b><small id="acct">Your Google account</small></div><span class="chip done">On</span></div>
+      <a href="#" class="st-row st-link st-bad" id="logout2"><span class="st-t"><b>Log out</b><small>Log in again with your login code.</small></span></a>
+    </div>
     <div data-money><p class="st-cap">This phone</p>
     <div class="st-group">
       <a href="#" class="st-row st-link" id="copy-login"><span class="st-t"><b>Copy login code</b><small>To connect another device.</small></span><span class="st-chev">›</span></a>
-      <a href="#" class="st-row st-link st-bad" id="disconnect"><span class="st-t"><b>Disconnect this phone</b></span></a>
+      <a href="#" class="st-row st-link st-bad" id="disconnect" hidden><span class="st-t"><b>Log out</b></span></a>
     </div></div>
     <p class="st-foot">Connected to your Google Sheets.</p>
   </section>
@@ -937,6 +971,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       acts.append(s, n); li.append(acts); uo.append(li);
     });
     $('c-out').textContent = ob.length || '';
+    renderGem(); if (D.account) $('acct').textContent = D.account;
     if (D.instant) store.set('cos_inst_ok', '1');
     var instOn = !!D.instant || store.get('cos_inst_ok') === '1';
     $('inst-state').textContent = instOn ? 'On' : 'Off'; $('inst-state').className = 'chip' + (instOn ? ' done' : '');
@@ -1319,6 +1354,76 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
   document.querySelectorAll('input[type=date]').forEach(function (i) { i.value = lagos(); });
 
 
+
+  // ---------- Theme ----------
+  function themeApply(t) {
+    var light = t === 'light' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: light)').matches);
+    document.documentElement.setAttribute('data-theme', light ? 'light' : 'dark');
+    var mc = document.querySelector('meta[name="theme-color"]'); if (mc) mc.setAttribute('content', light ? '#f6f1e7' : '#14110c');
+    $('theme-seg').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === t)); });
+  }
+  var themeNow = store.get('cos_theme') || 'auto'; themeApply(themeNow);
+  $('theme-seg').addEventListener('click', function (ev) { var b = ev.target.closest('button'); if (!b) return; themeNow = b.dataset.t; store.set('cos_theme', themeNow); themeApply(themeNow); });
+  try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', function () { if (themeNow === 'auto') themeApply('auto'); }); } catch (e) {}
+
+  // ---------- Log out ----------
+  $('logout2').addEventListener('click', function (ev) {
+    ev.preventDefault();
+    if (!confirm('Log out of JCOS on this phone? You will need your login code to get back in.')) return;
+    ['cos_url', 'cos_key', 'cos_cache', 'cos_mlock', 'cos_inst_ok', 'cos_chat'].forEach(store.del); location.reload();
+  });
+
+  // ---------- Gemini usage ----------
+  function renderGem() {
+    var g = D && D.gem; if (!g || !g.cap) { $('gem-msg').textContent = 'Shows after the next refresh.'; return; }
+    var left = Math.max(0, g.cap - g.used), pct = Math.min(100, Math.round(g.used / g.cap * 100));
+    $('gem-msg').textContent = g.used + ' of ' + g.cap + ' used today, ' + left + ' left. Resets at midnight. Chat and voice both count.';
+    $('gem-bar').style.width = pct + '%'; $('gem-bar').classList.toggle('low', left < 20);
+  }
+
+  // ---------- Voice chat (your mic → Gemini → spoken reply) ----------
+  var rec = null, recChunks = [], recTimer = 0, recStream = null;
+  function voiceNote(t) { $('voice-note').hidden = !t; $('voice-note').textContent = t || ''; }
+  function speak(text) {
+    try {
+      if (!window.speechSynthesis) return;
+      speechSynthesis.cancel();
+      var clean = String(text || '').replace(/[*_#>`]/g, '').replace(/https?:\/\/\S+/g, 'the link').slice(0, 1500);
+      var u = new SpeechSynthesisUtterance(clean), vs = speechSynthesis.getVoices();
+      var v = vs.filter(function (x) { return /en-NG/i.test(x.lang); })[0] || vs.filter(function (x) { return /en-GB/i.test(x.lang); })[0] || vs.filter(function (x) { return /^en/i.test(x.lang); })[0];
+      if (v) u.voice = v; u.rate = 1.02; speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+  function blobToB64(b) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(',')[1] || ''); }; r.onerror = no; r.readAsDataURL(b); }); }
+  function micStop() { clearTimeout(recTimer); if (rec && rec.state !== 'inactive') rec.stop(); }
+  $('mic').addEventListener('click', function () {
+    var mic = $('mic');
+    if (mic.classList.contains('busy')) return;
+    if (rec && rec.state === 'recording') { micStop(); return; }
+    try { if (window.speechSynthesis) { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(' ')); } } catch (e) {} // unlocks speech on iPhone
+    if (!navigator.mediaDevices || !window.MediaRecorder) { voiceNote('Voice needs iOS 14.3 or later.'); return; }
+    navigator.mediaDevices.getUserMedia({audio: true}).then(function (stream) {
+      recStream = stream; recChunks = [];
+      var type = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+      rec = type ? new MediaRecorder(stream, {mimeType: type}) : new MediaRecorder(stream);
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+      rec.onstop = function () {
+        recStream.getTracks().forEach(function (t) { t.stop(); });
+        mic.classList.remove('rec'); mic.classList.add('busy'); voiceNote('Getting your words…');
+        var blob = new Blob(recChunks, {type: rec.mimeType || type || 'audio/mp4'});
+        if (blob.size < 2000) { mic.classList.remove('busy'); voiceNote('Too short. Tap the mic, speak, then tap again.'); return; }
+        blobToB64(blob).then(function (b64) { return api('POST', {action: 'transcribe', data: {audio: b64, mime: blob.type}}); }).then(function (r) {
+          mic.classList.remove('busy');
+          if (!r.ok) throw new Error(r.error);
+          if (!r.text) { voiceNote('I didn\'t catch anything. Try again a bit closer to the phone.'); return; }
+          voiceNote(''); sendChat(r.text, {speak: true});
+        }).catch(function (e) { mic.classList.remove('busy'); voiceNote(CHAT_ERR[e.message] || 'Couldn\'t send your voice. Check your connection and try again.'); });
+      };
+      rec.start(); mic.classList.add('rec'); voiceNote('Listening… tap the mic again when you finish.');
+      recTimer = setTimeout(micStop, 90000);
+    }).catch(function () { voiceNote('Allow the microphone: iPhone Settings › Safari › Microphone › Allow.'); });
+  });
+
   // ---------- Instant chat ----------
   var chatLog = []; try { chatLog = JSON.parse(store.get('cos_chat') || '[]'); } catch (e) { chatLog = []; }
   var CHAT_ERR = {
@@ -1349,7 +1454,8 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     $('chips').hidden = chatLog.length > 0;
   }
   function scrollDown() { window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'}); }
-  function sendChat(text) {
+  function sendChat(text, opts) {
+    opts = opts || {};
     text = String(text || '').trim(); if (!text) return;
     if (mlock.locked() && MONEY_RX.test(text)) { bubble({role: 'ai', lockNote: true, text: 'Money questions are locked. Unlock with your code first.'}, true); scrollDown(); return; }
     var me = {role: 'me', text: text}; chatLog.push(me); bubble(me, true); $('chips').hidden = true;
@@ -1360,6 +1466,8 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       typing.remove();
       if (!r.ok) throw new Error(r.error);
       var m = {role: 'ai', text: r.reply, done: r.done || []}; chatLog.push(m); bubble(m, true);
+      if (r.left != null && D) { D.gem = D.gem || {cap: 200}; D.gem.used = D.gem.cap - r.left; renderGem(); }
+      if (opts.speak) speak(r.reply);
       if ((r.done || []).length) { burst(); load(true); }
     }).catch(function (e) {
       typing.remove();
