@@ -383,6 +383,9 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
         <button>What should I do next?</button><button data-money>How far am I from ₦500k?</button><button>Plan my afternoon</button><button>What's overdue?</button>
       </div>
       <p class="voice-note" id="voice-note" hidden></p>
+      <div class="seg" id="model-pick" role="group" aria-label="Which model answers" style="margin:4px 0 0">
+        <button type="button" data-model="fast" aria-pressed="true">⚡ Fast</button><button type="button" data-model="smart" aria-pressed="false">🧠 Smart (slower)</button>
+      </div>
       <form class="composer" id="f-chat">
         <textarea name="text" rows="1" placeholder="Message your Chief of Staff"></textarea>
         <button class="mic" type="button" id="mic" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -1523,6 +1526,11 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     $('chips').hidden = chatLog.length > 0;
   }
   function scrollDown() { window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'}); }
+  // Which Gemini model answers: fast (lite) or smart (bigger, slower). Remembered on this phone.
+  var chatModel = store.get('cos_model') === 'smart' ? 'smart' : 'fast';
+  function paintModel() { document.querySelectorAll('#model-pick button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.model === chatModel)); }); }
+  document.querySelectorAll('#model-pick button').forEach(function (b) { b.addEventListener('click', function () { chatModel = b.dataset.model; store.set('cos_model', chatModel); paintModel(); }); });
+  paintModel();
   function sendChat(text, opts) {
     opts = opts || {};
     text = String(text || '').trim(); if (!text) return;
@@ -1531,7 +1539,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     var typing = el('div', 'typing'); typing.append(el('i'), el('i'), el('i')); $('chat').append(typing); scrollDown();
     var btn = $('f-chat').querySelector('.send'); btn.disabled = true;
     var history = chatLog.slice(-11, -1).filter(function (m) { return !m.err; }).map(function (m) { return {role: m.role, text: m.text}; });
-    api('POST', {action: 'chat', data: {text: text, history: history}}).then(function (r) {
+    api('POST', {action: 'chat', data: {text: text, history: history, model: chatModel}}).then(function (r) {
       typing.remove();
       if (!r.ok) throw new Error(r.error);
       var m = {role: 'ai', text: r.reply, done: r.done || [], reminders: r.reminders || []}; chatLog.push(m); bubble(m, true);
