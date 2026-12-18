@@ -1216,7 +1216,10 @@ body:not(.mlocked) .mlock-only{display:none!important}
   }, 'Saved. Tap Test to check it.', false);
   $('inst-test').addEventListener('click', function () {
     alertMsg('m-inst', 'Testing…');
-    api('POST', {action: 'routineTest'}).then(function (r) { alertMsg('m-inst', r && r.ok ? 'Working. A test run has started; you get a phone alert when it finishes.' : 'Test failed. Check the URL and token, then save again.', !(r && r.ok)); })
+    api('POST', {action: 'routineTest'}).then(function (r) {
+      alertMsg('m-inst', r && r.ok ? 'Working. Your Chief of Staff received the test and started straight away.' : 'Test failed. Check the URL and token, then save again.', !(r && r.ok));
+      if (r && r.ok) { if (D) D.instant = true; $('inst-state').textContent = 'On'; $('inst-state').className = 'chip done'; load(true); }
+    })
       .catch(function () { alertMsg('m-inst', 'Could not reach the backend.', true); });
   });
   wire('f-task', 'm-add', function (e) { var t = e.task.value.trim(); if (!t) return 'Type the task first.'; return {action: 'task', data: {task: t, venture: e.venture.value, priority: e.priority.value, due: e.due.value}}; }, 'Task added.', false);
