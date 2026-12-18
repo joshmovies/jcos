@@ -227,16 +227,39 @@ body:not(.mlocked) .mlock-only{display:none!important}
 .setgrp+.setgrp{border-top:1px solid var(--line)}
 .setgrp .sub{margin:0 0 12px}
 input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var(--gold)}
+
+/* Settings: grouped rows */
+.st-h{font-size:26px;margin:4px 2px 14px}
+.st-cap{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:18px 6px 6px}
+.st-group{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);min-height:56px;width:100%;background:none;color:var(--fg);font:inherit;text-align:left;text-decoration:none}
+button.st-row{border:0;border-bottom:1px solid var(--line);border-radius:0;outline:0}
+.st-row:last-child{border-bottom:0}
+.st-col{flex-direction:column;align-items:stretch}
+.st-t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.st-t b{font-weight:600;font-size:16px;display:flex;align-items:center;gap:8px}
+.st-t small,.st-help{color:var(--mut);font-size:13px;line-height:1.4}
+.st-c{display:flex;gap:8px;align-items:center;flex:none}
+.st-link{cursor:pointer}.st-chev{color:var(--mut);font-size:22px}
+.st-bad b{color:var(--bad)}
+.st-msg{padding:0 14px}.st-msg:empty{display:none}
+.st-foot{color:var(--mut);font-size:12px;text-align:center;margin:14px 0 4px}
+#f-inst{display:flex;flex-direction:column;gap:8px;margin-top:8px}#f-inst textarea{min-height:70px}#f-inst .abtn{align-self:flex-start}
+.st-row label.st-t{display:flex;color:var(--fg);font-size:inherit}
+input.sw{appearance:none;-webkit-appearance:none;width:48px!important;height:28px!important;border:0;border-radius:999px;background:var(--line);position:relative;cursor:pointer;transition:background .2s;margin:0;flex:none}
+input.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--fg);transition:transform .2s}
+input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:translateX(20px)}
+.top .stale{margin:2px 0 0;text-align:left;font-size:12px}
+.top{background:var(--bg)!important}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div><small id="greet">Hello</small><h1 class="serif">Chief of Staff</h1></div>
+    <div><small id="greet">Hello</small><h1 class="serif">Chief of Staff</h1><p class="stale" id="stale" hidden></p></div>
     <div class="topbtns"><button class="iconbtn" id="refresh" aria-label="Refresh">↻</button><button class="iconbtn" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   </header>
-  <p class="stale" id="stale" hidden></p>
-
+  
   <!-- SETUP -->
   <section class="view" id="v-setup">
     <div class="card setup">
@@ -472,38 +495,51 @@ input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var
     </div>
   </section>
 <section class="view" id="v-settings">
-    <div class="card">
-      <h2 class="serif" style="font-size:22px;margin-bottom:4px">Settings</h2>
-      <p class="sub">Connected to your Google Sheets.<span data-money> <a href="#" id="copy-login">Copy login code</a> · <a href="#" id="disconnect">Disconnect this phone</a></span></p>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
-        <span>Money privacy</span>
-        <span style="display:flex;gap:6px"><button class="abtn" type="button" id="mlock-set">Set code</button><button class="abtn" type="button" id="mlock-now" hidden>Lock now</button><button class="abtn" type="button" id="mlock-off" hidden>Turn off</button></span>
+    <h2 class="serif st-h">Settings</h2>
+
+    <p class="st-cap">Privacy</p>
+    <div class="st-group">
+      <div class="st-row">
+        <div class="st-t"><b>Money privacy</b><small id="mlock-msg">Hides money and your login code behind a code.</small></div>
+        <span class="st-c"><button class="abtn" type="button" id="mlock-set">Set code</button><button class="abtn" type="button" id="mlock-now" hidden>Lock now</button><button class="abtn" type="button" id="mlock-off" hidden>Turn off</button></span>
       </div>
-      <p class="sub" id="mlock-msg" style="margin-top:6px">Hide your target, earnings, payments and login code behind a code. They lock again every time JCOS is closed or left for a minute.</p>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px">
-        <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="snd-on"> Notification sounds</label>
-        <button class="abtn" type="button" id="snd-test">Test</button>
-      </div>
-      <p class="sub" style="margin-top:6px">Plays while JCOS is open: alarm for urgent emails, chime for emails that need a reply and new applications to approve, sparkle when you finish something. Plays day and night.</p>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
-        <span>Phone alerts</span>
-        <span style="display:flex;gap:6px"><button class="abtn" type="button" id="push-on">Turn on notifications</button><button class="abtn" type="button" id="push-test" hidden>Test</button></span>
-      </div>
-      <p class="sub" id="push-msg" style="margin-top:6px">Check-ins pop up on your iPhone even when JCOS is closed. Tapping one opens JCOS on the Talk tab.</p>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
-        <span>Instant runs</span><span class="chip" id="inst-state">Off</span>
-      </div>
-      <p class="sub" style="margin-top:6px">Hand-offs and application approvals start your Claude Chief of Staff the moment you send them (up to 15 a day).</p>
-      <div id="inst-setup">
-      <p class="sub" style="margin-top:6px">1. Tap <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">Open my tasks</a>, open <b>JCOS Instant</b>, add an <b>API</b> trigger and tap <b>Generate token</b>.<br>2. Copy what it shows (the URL and the token; one at a time is fine) and paste it all into the box below.</p>
-      <form id="f-inst" style="margin-top:8px">
-        <textarea name="blob" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste here"></textarea>
-        <span style="display:flex;gap:6px"><button class="abtn pri" type="submit">Save</button></span>
-      </form>
-      </div>
-      <span style="display:flex;gap:6px;margin-top:8px"><button class="abtn" type="button" id="inst-test">Test</button><button class="abtn" type="button" id="inst-change" hidden>Change connection</button></span>
-      <p class="msg" id="m-inst"></p>
     </div>
+
+    <p class="st-cap">Alerts</p>
+    <div class="st-group">
+      <div class="st-row">
+        <div class="st-t"><b>Phone alerts</b><small id="push-msg">Pop up even when JCOS is closed.</small></div>
+        <span class="st-c"><button class="abtn" type="button" id="push-on">Turn on</button><button class="abtn" type="button" id="push-test" hidden>Test</button></span>
+      </div>
+      <div class="st-row">
+        <label class="st-t" for="snd-on"><b>Sounds in the app</b><small>Alarm for urgent emails, chime for replies and approvals.</small></label>
+        <span class="st-c"><button class="abtn" type="button" id="snd-test">Test</button><input type="checkbox" class="sw" id="snd-on" aria-label="Sounds in the app"></span>
+      </div>
+    </div>
+
+    <p class="st-cap">Automation</p>
+    <div class="st-group">
+      <div class="st-row">
+        <div class="st-t"><b>Instant runs <span class="chip" id="inst-state">Off</span></b><small>Hand-offs and approvals start straight away (up to 15 a day).</small></div>
+        <span class="st-c"><button class="abtn" type="button" id="inst-test">Test</button></span>
+      </div>
+      <div id="inst-setup" class="st-row st-col">
+        <small class="st-help">1. Tap <a href="https://claude.ai/code/routines" target="_blank" rel="noopener">Open my tasks</a>, open <b>JCOS Instant</b>, add an <b>API</b> trigger and tap <b>Generate token</b>.<br>2. Copy the URL and the token and paste them below.</small>
+        <form id="f-inst">
+          <textarea name="blob" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste here"></textarea>
+          <button class="abtn pri" type="submit">Save</button>
+        </form>
+      </div>
+      <button type="button" class="st-row st-link" id="inst-change" hidden><span class="st-t"><b>Reconnect</b><small>Only if you made a new token.</small></span><span class="st-chev">›</span></button>
+      <p class="msg st-msg" id="m-inst"></p>
+    </div>
+
+    <div data-money><p class="st-cap">This phone</p>
+    <div class="st-group">
+      <a href="#" class="st-row st-link" id="copy-login"><span class="st-t"><b>Copy login code</b><small>To connect another device.</small></span><span class="st-chev">›</span></a>
+      <a href="#" class="st-row st-link st-bad" id="disconnect"><span class="st-t"><b>Disconnect this phone</b></span></a>
+    </div></div>
+    <p class="st-foot">Connected to your Google Sheets.</p>
   </section>
 </div>
 
@@ -613,7 +649,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var
     if (method === 'GET') return fetch(cfg.url + (cfg.url.indexOf('?') < 0 ? '?' : '&') + 'token=' + encodeURIComponent(cfg.key), {redirect: 'follow'}).then(function (r) { return r.json(); });
     return fetch(cfg.url, {method: 'POST', redirect: 'follow', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({token: cfg.key, action: payload.action, data: payload.data})}).then(function (r) { return r.json(); });
   }
-  function load(quiet) {
+  function load(quiet, again) {
     if (!cfg.url || !cfg.key) return;
     $('refresh').classList.add('spin');
     return api('GET').then(function (res) {
@@ -621,6 +657,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var
       soundForNew(res); D = res; store.set('cos_cache', JSON.stringify(res)); $('stale').hidden = true; render(); tick();
     }).catch(function (e) {
       if (String(e.message) === 'bad_key') { $('stale').hidden = false; $('stale').textContent = 'Your access key was refused. Disconnect and enter it again.'; return; }
+      if (!again) { setTimeout(function () { load(quiet, true); }, 2500); return; }
       if (!quiet) { $('stale').hidden = false; $('stale').textContent = D ? 'Offline. Showing data from ' + when(D.fetched) + '.' : 'Could not reach your Chief of Staff. Check your connection.'; }
     }).then(function () { $('refresh').classList.remove('spin'); });
   }
@@ -900,8 +937,10 @@ input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var
       acts.append(s, n); li.append(acts); uo.append(li);
     });
     $('c-out').textContent = ob.length || '';
-    $('inst-state').textContent = D.instant ? 'On' : 'Off'; $('inst-state').className = 'chip' + (D.instant ? ' done' : '');
-    if (!instEditing) { $('inst-setup').hidden = !!D.instant; $('inst-change').hidden = !D.instant; }
+    if (D.instant) store.set('cos_inst_ok', '1');
+    var instOn = !!D.instant || store.get('cos_inst_ok') === '1';
+    $('inst-state').textContent = instOn ? 'On' : 'Off'; $('inst-state').className = 'chip' + (instOn ? ' done' : '');
+    if (!instEditing) { $('inst-setup').hidden = instOn; $('inst-change').hidden = !instOn; }
 
     // Inbox watch
     var ib = (D.inbox || []), ulb = $('t-inbox'); ulb.replaceChildren();
@@ -1203,7 +1242,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var
     }
     navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
       var on = !!s && Notification.permission === 'granted';
-      $('push-on').textContent = on ? 'On ✓' : 'Turn on notifications'; $('push-test').hidden = !on;
+      $('push-on').textContent = on ? 'On ✓' : 'Turn on'; $('push-test').hidden = !on;
       if (on) { pushMsg('Phone alerts are on for this iPhone.'); pushSave(s, true); }
       else if (Notification.permission === 'denied') pushMsg('Alerts are blocked. Allow them in iPhone Settings › Notifications › Chief of Staff.');
     }).catch(function () {});
@@ -1269,7 +1308,7 @@ input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var
     alertMsg('m-inst', 'Testing…');
     api('POST', {action: 'routineTest'}).then(function (r) {
       alertMsg('m-inst', r && r.ok ? 'Working. Your Chief of Staff received the test and started straight away.' : 'Test failed. Check the URL and token, then save again.', !(r && r.ok));
-      if (r && r.ok) { if (D) D.instant = true; instEditing = false; $('inst-state').textContent = 'On'; $('inst-state').className = 'chip done'; $('inst-setup').hidden = true; $('inst-change').hidden = false; load(true); }
+      if (r && r.ok) { store.set('cos_inst_ok', '1'); if (D) D.instant = true; instEditing = false; $('inst-state').textContent = 'On'; $('inst-state').className = 'chip done'; $('inst-setup').hidden = true; $('inst-change').hidden = false; load(true); }
     })
       .catch(function () { alertMsg('m-inst', 'Could not reach the backend.', true); });
   });
@@ -1805,8 +1844,8 @@ input[type=checkbox]{width:20px;height:20px;padding:0;flex:none;accent-color:var
     $('mlock-set').textContent = !has ? 'Set code' : locked ? 'Unlock' : 'Change code';
     $('mlock-now').hidden = !has || locked;
     $('mlock-off').hidden = !has || locked;
-    $('mlock-msg').textContent = !has ? 'Hide your target, earnings, payments and login code behind a code. They lock again every time JCOS is closed or left for a minute.'
-      : locked ? 'Locked. Your target, earnings, payments and login code are hidden.' : 'Unlocked until JCOS is closed or left for a minute.';
+    $('mlock-msg').textContent = !has ? 'Hides money and your login code behind a code.'
+      : locked ? 'Locked. Money and login code are hidden.' : 'Unlocked until you close JCOS.';
     if (typeof renderChat === 'function') renderChat();
     postAgents();
   }
