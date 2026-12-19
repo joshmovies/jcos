@@ -303,7 +303,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     <div class="card mlock-card mlock-only"><span class="lk">🔒</span><div style="flex:1"><p class="label" style="margin:0">Money</p><p class="sub" style="margin:2px 0 0">Private. Locked with your code.</p></div><button class="abtn pri" type="button" data-unlock>Unlock</button></div>
     <div class="card hero" data-money>
       <div class="hero-row"><div class="hero-main">
-      <p class="label">Earned towards ₦500,000</p>
+      <p class="label" id="t-goal-label">Earned towards ₦500,000</p>
       <div class="big serif" id="t-earned">—</div>
       </div>
       <svg class="ring" viewBox="0 0 100 100" role="img" id="t-ring" aria-label="Share of target">
@@ -359,6 +359,12 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       <ul class="list" id="t-content"></ul>
       <details class="more" id="t-content-more" hidden><summary></summary><ul class="list" id="t-content-rest"></ul></details>
     </div>
+    <div class="card" id="t-ideas-card" hidden>
+      <div class="ch"><p class="label">Music ideas</p><span class="cnt" id="c-ideas"></span></div>
+      <ul class="list" id="t-ideas"></ul>
+      <details class="more" id="t-ideas-more" hidden><summary></summary><ul class="list" id="t-ideas-rest"></ul></details>
+      <p class="note">Tap a button and your Chief of Staff starts at once: a MusicMentor blog post (checked and published), or a singing lesson video saved to Drive.</p>
+    </div>
     <div class="card">
       <p class="label">Latest reports</p>
       <ul class="list" id="t-reports"></ul>
@@ -380,7 +386,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     <div id="m-chat-pane">
       <div class="chat" id="chat" aria-live="polite"></div>
       <div class="chips" id="chips">
-        <button>What should I do next?</button><button data-money>How far am I from ₦500k?</button><button>Plan my afternoon</button><button>What's overdue?</button>
+        <button>What should I do next?</button><button data-money id="chip-goal">How far am I from ₦500k?</button><button>Plan my afternoon</button><button>What's overdue?</button>
       </div>
       <p class="voice-note" id="voice-note" hidden></p>
       <div class="seg" id="model-pick" role="group" aria-label="Which model answers" style="margin:4px 0 0">
@@ -443,9 +449,9 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
   <section class="view" id="v-metrics">
     <div class="card mlock-card mlock-only"><span class="lk">🔒</span><div style="flex:1"><p class="label" style="margin:0">Pace and payments</p><p class="sub" style="margin:2px 0 0">Private. Locked with your code.</p></div><button class="abtn pri" type="button" data-unlock>Unlock</button></div>
     <div class="card hero" data-money>
-      <p class="label">Pace to ₦500k</p>
+      <p class="label" id="m-goal-label">Pace to ₦500k</p>
       <div id="m-chart"></div>
-      <p class="sub">Gold: earned. Dashed: the even pace to ₦500,000 from the 14 December reset to 22 December.</p>
+      <p class="sub" id="m-goal-note">Gold: earned. Dashed: the even pace to ₦500,000 from the 14 December reset to 22 December.</p>
     </div>
     <div class="card">
       <p class="label">Wins · last 7 days</p>
@@ -578,6 +584,37 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       <p class="msg st-msg" id="m-inst"></p>
     </div>
 
+    <div data-money>
+    <p class="st-cap">Target</p>
+    <div class="st-group">
+      <form id="f-target" class="st-row st-col">
+        <div class="st-t"><b>Income target</b><small>Change it here, or just tell your Chief of Staff in chat or on a call. Priorities &amp; Goals is updated too.</small></div>
+        <div class="row2"><label>Amount (₦)<input name="goal" type="number" inputmode="numeric" min="1"></label><label>Period ends<input name="end" type="date"></label></div>
+        <button class="abtn pri" type="submit">Save target</button>
+        <p class="msg" id="m-target"></p>
+      </form>
+    </div>
+    <p class="st-cap">Siri and the Action button</p>
+    <div class="st-group">
+      <div class="st-row st-col">
+        <div class="st-t"><b>"Hey Siri, Chief of Staff"</b><small>Talk to JCOS without opening it: add tasks, log payments, set reminders, change plans. One-time setup in the Shortcuts app:</small></div>
+        <ol class="st-help" style="margin:6px 0 0 18px;padding:0">
+          <li>Open the <b>Shortcuts</b> app. Tap <b>+</b> (top right).</li>
+          <li>Tap <b>Add Action</b>, search <b>Dictate Text</b>, tap it.</li>
+          <li>Search <b>Get Contents of URL</b>, tap it. Tap <b>URL</b> and paste the link from the <b>Copy link</b> button below.</li>
+          <li>Tap the <b>›</b> arrow on that action. Set <b>Method</b> to <b>POST</b>. Set <b>Request Body</b> to <b>JSON</b>.</li>
+          <li>Tap <b>Add new field</b> › <b>Text</b>. Key: <b>token</b>. Value: paste from the <b>Copy key</b> button below.</li>
+          <li>Tap <b>Add new field</b> › <b>Text</b>. Key: <b>action</b>. Value: <b>siri</b></li>
+          <li>Tap <b>Add new field</b> › <b>Dictionary</b>. Key: <b>data</b>. Inside it, tap <b>Add new field</b> › <b>Text</b>. Key: <b>text</b>. Value: tap <b>Dictated Text</b> above the keyboard.</li>
+          <li>Search <b>Get Dictionary Value</b>, tap it. Tap <b>Key</b> and type <b>reply</b>.</li>
+          <li>Search <b>Speak Text</b>, tap it.</li>
+          <li>Tap the name at the top, tap <b>Rename</b>, type <b>Chief of Staff</b>, tap <b>Done</b>.</li>
+        </ol>
+        <small class="st-help">Action button: Settings app › Action Button › swipe to Shortcut › Choose a Shortcut › Chief of Staff.</small>
+        <div class="acts"><button class="abtn" type="button" id="siri-url">Copy link</button><button class="abtn" type="button" id="siri-key">Copy key</button></div>
+      </div>
+    </div>
+    </div>
     <p class="st-cap">Account</p>
     <div class="st-group">
       <div class="st-row"><div class="st-t"><b>Logged in</b><small id="acct">Your Google account</small></div><span class="chip done">On</span></div>
@@ -745,8 +782,8 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     var today = lagos(), out = [];
     for (var i = 0; i < DAYS; i++) {
       var d = new Date(START + i * 864e5).toISOString().slice(0, 10);
-      var earned = d <= today ? D.income.filter(function (r) { return String(r.Date) <= d; }).reduce(function (s, r) { return s + (Number(r['Amount (₦)']) || 0); }, 0) : null;
-      // Pace runs from the 14 Dec target reset to END, so the line matches the current ₦500,000 goal.
+      var earned = d <= today ? D.income.filter(function (r) { return String(r.Date) <= d && String(r.Date) >= FROM; }).reduce(function (s, r) { return s + (Number(r['Amount (₦)']) || 0); }, 0) : null;
+      // Pace runs from the target's start (RESET) to END, so the line matches the current goal.
       var rs = Date.parse(RESET), span = Math.round((Date.parse(END) - rs) / 864e5) + 1, k = Math.round((Date.parse(d) - rs) / 864e5) + 1;
       out.push({date: d, earned: earned, pace: k < 1 ? 0 : Math.round(GOAL * Math.min(k, span) / span)});
     }
@@ -867,10 +904,27 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
   }
   $('agents-frame').addEventListener('load', postAgents);
 
+  // ---------- Target and period: read from the backend (set from chat, a call or Settings), so no code change is needed ----------
+  var FROM = '2026-12-02';
+  function shortN(n) { return n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'm' : Math.round(n / 1000) + 'k'; }
+  function niceDay(iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-GB', {day: 'numeric', month: 'long', timeZone: 'UTC'}); }
+  function applyTarget() {
+    var t = D && D.target;
+    if (t && t.goal && /^\d{4}-\d{2}-\d{2}$/.test(t.end || '')) {
+      GOAL = Number(t.goal); END = t.end; RESET = t.start || END; FROM = t.from || RESET;
+      START = Date.parse(FROM); DAYS = Math.max(2, Math.round((Date.parse(END) - START) / 864e5) + 1);
+    }
+    $('t-goal-label').textContent = 'Earned towards ' + naira(GOAL);
+    $('chip-goal').textContent = 'How far am I from ₦' + shortN(GOAL) + '?';
+    $('m-goal-label').textContent = 'Pace to ₦' + shortN(GOAL);
+    $('m-goal-note').textContent = 'Gold: earned. Dashed: the even pace to ' + naira(GOAL) + ' from ' + niceDay(RESET) + ' to ' + niceDay(END) + '.';
+    var f = $('f-target'); if (f && !f.dataset.touched) { f.goal.value = GOAL; f.end.value = END; }
+  }
   function render() {
     if (!D) return;
+    applyTarget();
     var today = lagos(), S = D.summary || {};
-    var earned = D.income.reduce(function (s, r) { return s + (Number(r['Amount (₦)']) || 0); }, 0);
+    var earned = D.income.filter(function (r) { return String(r.Date) >= FROM; }).reduce(function (s, r) { return s + (Number(r['Amount (₦)']) || 0); }, 0);
     countUp($('t-earned'), earned, naira);
     var pct = Math.min(100, earned / GOAL * 100);
     requestAnimationFrame(function () { $('t-bar').style.width = pct + '%'; $('t-arc').setAttribute('stroke-dashoffset', 276.46 * (1 - pct / 100)); });
@@ -1091,6 +1145,28 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     $('t-content-more').querySelector('summary').textContent = 'Show ' + (cc.length - 1) + ' more';
     cc.forEach(function (c, i) { var li = item(c.Hook || c.Format || 'Content piece', [c.Brand, c.Format].filter(Boolean).join(' · ')); li.append(chip(c.Status || 'Idea')); (i < 1 ? ul : cr).append(li); });
 
+    // Music ideas: one tap turns an idea into a blog post or a lesson video (runs on your full Chief of Staff)
+    var ideas = D.content.filter(function (c) { return /music|jemi/i.test(c.Brand || '') && /^(idea|drafted)?$/i.test(String(c.Status || '').trim()) && c.Hook; });
+    var ui = $('t-ideas'), ur = $('t-ideas-rest'); ui.replaceChildren(); ur.replaceChildren();
+    $('t-ideas-card').hidden = !ideas.length; $('c-ideas').textContent = ideas.length || '';
+    $('t-ideas-more').hidden = ideas.length <= 2; $('t-ideas-more').querySelector('summary').textContent = 'Show ' + (ideas.length - 2) + ' more';
+    ideas.forEach(function (c, i) {
+      var li = item(c.Hook, [c.Format, isDate(c.Date) ? c.Date : ''].filter(Boolean).join(' · ')), acts = el('div', 'acts');
+      [['Write blog post', 'blog'], ['Make lesson video', 'video']].forEach(function (x) {
+        var b = el('button', 'abtn' + (x[1] === 'blog' ? ' pri' : ''), x[0]);
+        b.addEventListener('click', function () {
+          acts.querySelectorAll('button').forEach(function (y) { y.disabled = true; }); b.textContent = 'Starting…';
+          api('POST', {action: 'develop', data: {hook: c.Hook, kind: x[1]}}).then(function (r) {
+            if (!r.ok) throw new Error(r.error);
+            c.Status = x[1] === 'blog' ? 'Blog requested' : 'Video requested'; burst(); render();
+            $('stale').hidden = false; $('stale').textContent = r.instant ? 'Your Chief of Staff is on it now. Watch Ask for progress.' : 'Queued for your Chief of Staff\'s next run (instant runs are off or used up today).';
+          }).catch(function () { acts.querySelectorAll('button').forEach(function (y) { y.disabled = false; }); b.textContent = x[0]; $('stale').hidden = false; $('stale').textContent = 'Could not start that. Try again.'; });
+        });
+        acts.append(b);
+      });
+      li.querySelector('.txt').append(acts); (i < 2 ? ui : ur).append(li);
+    });
+
     // Reports
     ul = $('t-reports'); ul.replaceChildren();
     if (!D.reports.length) empty(ul, 'No reports yet.');
@@ -1100,7 +1176,12 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       tx.append(a, el('small', '', r.kind + ' · ' + when(r.modified))); li.append(tx); ul.append(li);
     });
 
-    renderAsk(); renderMetrics(); postAgents();
+    renderAsk(); renderMetrics(); postAgents(); badge();
+  }
+  // Number on the home-screen icon: things waiting for you (iPhone shows it once alerts are on).
+  function badge() {
+    var n = ['needs', 'c-out', 'c-apps'].reduce(function (s, id) { return s + (Number($(id).textContent) || 0); }, 0);
+    try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) {}
   }
 
   function renderAsk() {
@@ -1999,6 +2080,19 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     else prompt('Copy this login code:', code);
   }
   $('copy-login').addEventListener('click', function (ev) { copyLogin(ev.currentTarget, ev); });
+  function copyText(btn, text, label, back) { var done = function () { btn.textContent = label; setTimeout(function () { btn.textContent = back; }, 2500); }; if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, function () { prompt('Copy this:', text); }); else prompt('Copy this:', text); }
+  $('siri-url').addEventListener('click', function (ev) { copyText(ev.currentTarget, cfg.url || '', 'Link copied', 'Copy link'); });
+  $('siri-key').addEventListener('click', function (ev) { copyText(ev.currentTarget, cfg.key || '', 'Key copied', 'Copy key'); });
+  $('f-target').addEventListener('input', function (ev) { ev.currentTarget.dataset.touched = '1'; });
+  $('f-target').addEventListener('submit', function (ev) {
+    ev.preventDefault(); var f = ev.currentTarget, m = $('m-target');
+    if (!(Number(f.goal.value) > 0) || !f.end.value) { m.textContent = 'Enter an amount and an end date.'; return; }
+    m.textContent = 'Saving…';
+    api('POST', {action: 'setTarget', data: {goal: Number(f.goal.value), end: f.end.value}}).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      if (D) D.target = r.target; delete f.dataset.touched; m.textContent = r.message + '. Priorities & Goals updated.'; burst(); render();
+    }).catch(function (e) { m.textContent = 'Could not save: ' + (e.message || 'try again'); });
+  });
   $('copy-login-2').addEventListener('click', function (ev) { copyLogin(ev.currentTarget, ev); });
   var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   if (!standalone && store.get('cos_key')) $('t-install').hidden = false;
