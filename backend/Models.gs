@@ -18,10 +18,11 @@ var MODEL_HOSTS_ = {
 // Order tried for each mode. 'gemini' runs the existing Gemini code (it tries its own two models).
 // Tested 23 Dec 2026: Groq and OpenRouter free models answer. SambaNova and DeepSeek accounts exist and keys are saved,
 // but both refuse calls until credit is bought (402), so they are left out of the routes.
+// Nemotron Ultra answered the full prompt in about 8s, GLM 5.3 in 20 to 28s, so Nemotron goes first.
 var MODEL_ROUTES_ = {
   fast: [['gemini', 'fast'], ['groq', 'openai/gpt-oss-120b'], ['openrouter', 'openrouter/free'], ['groq', 'qwen/qwen3.8-27b'], ['groq', 'openai/gpt-oss-20b']],
-  smart: [['gemini', 'smart'], ['openrouter', 'z-ai/glm-5.3:free'], ['openrouter', 'nvidia/nemotron-3-ultra-550b-a55b:free'], ['groq', 'openai/gpt-oss-120b'], ['openrouter', 'openrouter/free']],
-  best: [['openrouter', 'z-ai/glm-5.3:free'], ['openrouter', 'nvidia/nemotron-3-ultra-550b-a55b:free'], ['gemini', 'smart'], ['groq', 'openai/gpt-oss-120b'], ['openrouter', 'openrouter/free']]
+  smart: [['gemini', 'smart'], ['openrouter', 'nvidia/nemotron-3-ultra-550b-a55b:free'], ['openrouter', 'z-ai/glm-5.3:free'], ['groq', 'openai/gpt-oss-120b'], ['openrouter', 'openrouter/free']],
+  best: [['openrouter', 'nvidia/nemotron-3-ultra-550b-a55b:free'], ['openrouter', 'z-ai/glm-5.3:free'], ['gemini', 'smart'], ['groq', 'openai/gpt-oss-120b'], ['openrouter', 'openrouter/free']]
 };
 var MODEL_PICK_ = '', MODEL_USED_ = '';
 // With backup models behind Gemini, chat no longer stops at Gemini's old 200-a-day guard.
