@@ -152,6 +152,8 @@ button.mini,.list button.mini{display:inline-block;width:auto;font-family:inheri
 .bub.ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:6px}
 .bub.err{border-color:var(--bad);color:var(--bad)}
 .done-chip{display:block;margin-top:6px;font-size:12px;color:var(--ok)}
+.bub .via{display:block;margin-top:4px;font-size:11px;opacity:.55}
+.st-sub{display:block;margin-top:6px;font-size:12px;opacity:.7}
 .typing{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:12px 16px;display:flex;gap:5px}
 .typing i{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:dot 1.2s infinite ease-in-out}
 .typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
@@ -390,7 +392,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
       </div>
       <p class="voice-note" id="voice-note" hidden></p>
       <div class="seg" id="model-pick" role="group" aria-label="Which model answers" style="margin:4px 0 0">
-        <button type="button" data-model="fast" aria-pressed="true">⚡ Fast</button><button type="button" data-model="smart" aria-pressed="false">🧠 Smart (slower)</button>
+        <button type="button" data-model="fast" aria-pressed="true">⚡ Fast</button><button type="button" data-model="smart" aria-pressed="false">🧠 Smart</button><button type="button" data-model="best" aria-pressed="false">🏆 Best</button>
       </div>
       <form class="composer" id="f-chat">
         <textarea name="text" rows="1" placeholder="Message your Chief of Staff"></textarea>
@@ -566,8 +568,9 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     <p class="st-cap">Automation</p>
     <div class="st-group">
       <div class="st-row st-col">
-        <div class="st-t"><b>Gemini today</b><small id="gem-msg">Loading…</small></div>
+        <div class="st-t"><b>AI chats today</b><small id="gem-msg">Loading…</small></div>
         <div class="bar gem-bar"><i id="gem-bar"></i></div>
+        <small class="st-sub" id="mdl-msg"></small>
       </div>
       <div class="st-row">
         <div class="st-t"><b>Instant runs <span class="chip" id="inst-state">Off</span></b><small>Hand-offs and approvals start straight away (up to 15 a day).</small></div>
@@ -1531,6 +1534,8 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     var left = Math.max(0, g.cap - g.used), pct = Math.min(100, Math.round(g.used / g.cap * 100));
     $('gem-msg').textContent = g.used + ' of ' + g.cap + ' used today, ' + left + ' left. Resets at midnight. Chat and voice both count.';
     $('gem-bar').style.width = pct + '%'; $('gem-bar').classList.toggle('low', left < 20);
+    var mc = (D && D.models) || {}, names = Object.keys(mc);
+    $('mdl-msg').textContent = names.length ? 'Answered by: ' + names.map(function (n) { return n + ' ' + mc[n]; }).join(', ') + '. When Gemini is busy, Groq and OpenRouter take over.' : 'Gemini answers first. Groq and OpenRouter take over when it is busy. Best asks Nemotron Ultra and GLM 5.3 first.';
   }
 
   // ---------- Voice chat (your mic → Gemini → spoken reply) ----------
@@ -1581,7 +1586,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
   var CHAT_ERR = {
     no_gemini_key: 'Chat is not switched on yet. Paste your Gemini key into the Apps Script code and redeploy.',
     bad_gemini_key: 'Gemini refused the key. Check you copied the whole key into Apps Script.',
-    rate_limited: 'Gemini\'s free limit is busy. Wait a minute and try again.',
+    rate_limited: 'All the free models are busy right now. Wait a minute and try again.',
     daily_cap: 'You\'ve reached today\'s chat limit. It resets at midnight.',
     unknown_action: 'Your backend is out of date. Paste the new Code.txt into Apps Script and redeploy as a new version.'
   };
@@ -1598,6 +1603,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     if (!animate) b.style.animation = 'none';
     (m.done || []).forEach(function (d) { b.append(el('span', 'done-chip', '✓ ' + d)); });
     (m.reminders || []).forEach(function (r) { b.append(iosBtn(r)); });
+    if (m.via && m.via !== 'Gemini') b.append(el('span', 'via', 'via ' + m.via));
     $('chat').append(b); return b;
   }
   function renderChat() {
@@ -1607,8 +1613,8 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     $('chips').hidden = chatLog.length > 0;
   }
   function scrollDown() { window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'}); }
-  // Which Gemini model answers: fast (lite) or smart (bigger, slower). Remembered on this phone.
-  var chatModel = store.get('cos_model') === 'smart' ? 'smart' : 'fast';
+  // Which route answers: Fast (Gemini Lite first), Smart (Gemini Flash first) or Best (Nemotron Ultra and GLM 5.3 on OpenRouter first). Backups take over if one is busy. Remembered on this phone.
+  var chatModel = ['smart', 'best'].indexOf(store.get('cos_model')) >= 0 ? store.get('cos_model') : 'fast';
   function paintModel() { document.querySelectorAll('#model-pick button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.model === chatModel)); }); }
   document.querySelectorAll('#model-pick button').forEach(function (b) { b.addEventListener('click', function () { chatModel = b.dataset.model; store.set('cos_model', chatModel); paintModel(); }); });
   paintModel();
@@ -1623,7 +1629,8 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
     api('POST', {action: 'chat', data: {text: text, history: history, model: chatModel}}).then(function (r) {
       typing.remove();
       if (!r.ok) throw new Error(r.error);
-      var m = {role: 'ai', text: r.reply, done: r.done || [], reminders: r.reminders || []}; chatLog.push(m); bubble(m, true);
+      var m = {role: 'ai', text: r.reply, done: r.done || [], reminders: r.reminders || [], via: r.model || ''}; chatLog.push(m); bubble(m, true);
+      if (r.model && D) { D.models = D.models || {}; D.models[r.model] = (D.models[r.model] || 0) + 1; }
       if (r.left != null && D) { D.gem = D.gem || {cap: 200}; D.gem.used = D.gem.cap - r.left; renderGem(); }
       if (opts.speak) speak(r.reply);
       if ((r.done || []).length) { burst(); load(true); }
@@ -2187,6 +2194,273 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
   if (cfg.url && cfg.key) start(); else { $('refresh').hidden = true; show('setup'); }
   window.addEventListener('resize', function () { if (D) chart(); });
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+<style id="glow-ui">
+/* ===== JCOS Glow UI (23 Dec 2026): living background, glass cards, gold light, custom pickers ===== */
+:root{--glass:rgba(30,26,19,.62);--glass2:rgba(38,33,23,.72);--edge:rgba(240,201,106,.28);--glowc:212,167,63;--spring:cubic-bezier(.3,1.5,.5,1);--ease:cubic-bezier(.2,.7,.2,1)}
+html[data-theme="light"]{--glass:rgba(255,252,246,.72);--glass2:rgba(255,250,240,.82);--edge:rgba(168,122,18,.28)}
+body{background:var(--bg)}
+/* Living background: slow gold aurora + fine grain */
+.aura{position:fixed;inset:-20vmax;z-index:-2;pointer-events:none;filter:blur(60px) saturate(1.3);opacity:.85}
+.aura i{position:absolute;border-radius:50%;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite alternate}
+.aura i:nth-child(1){width:60vmax;height:60vmax;left:5%;top:-5%;background:radial-gradient(circle,rgba(240,201,106,.55),transparent 65%)}
+.aura i:nth-child(2){width:50vmax;height:50vmax;right:0;top:30%;background:radial-gradient(circle,rgba(212,120,63,.42),transparent 65%);animation-duration:32s;animation-delay:-8s}
+.aura i:nth-child(3){width:55vmax;height:55vmax;left:20%;bottom:-10%;background:radial-gradient(circle,rgba(150,110,40,.45),transparent 65%);animation-duration:38s;animation-delay:-15s}
+html[data-theme="light"] .aura{opacity:.35}html[data-theme="light"] .aura i{mix-blend-mode:multiply}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8vmax,6vmax) scale(1.15)}100%{transform:translate(-6vmax,10vmax) scale(.95)}}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Glass cards with a gold edge and a light that follows your finger */
+.card,.st-group{position:relative;background:var(--glass)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--edge)!important;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 30px rgba(0,0,0,.28)!important;overflow:hidden;transition:transform .35s var(--ease),box-shadow .35s}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,-40%),rgba(var(--glowc),.18),transparent 60%);opacity:0;transition:opacity .4s}
+.card.lit::before{opacity:1}
+.card:active{transform:scale(.985)}
+.hero{background:radial-gradient(120% 140% at 100% 0%,rgba(212,167,63,.32),transparent 60%),var(--glass)!important;border-color:rgba(240,201,106,.55)!important}
+.hero::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,rgba(240,201,106,.9) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:orbit 6s linear infinite}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes orbit{to{--ang:360deg}}
+.top h1{background:linear-gradient(100deg,var(--fg) 30%,var(--gold2) 50%,var(--fg) 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,60%{background-position:100% 0}100%{background-position:-50% 0}}
+/* Buttons: light sweep and a ripple where you tap */
+.btn,.abtn.pri,.send{position:relative;overflow:hidden;box-shadow:0 6px 20px rgba(var(--glowc),.35)}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:sweep 3.6s ease-in-out infinite}
+@keyframes sweep{0%,70%{left:-60%}100%{left:130%}}
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.btn.ok-anim{animation:okp .7s var(--spring)}
+@keyframes okp{30%{transform:scale(1.06);filter:brightness(1.2)}}
+/* Floating dock: glass pill with a gold light that slides to the current tab */
+.nav{left:12px;right:12px;bottom:calc(10px + var(--safe-b));padding:6px;border-radius:24px;border:1px solid var(--edge);background:var(--glass2);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.nav .dock-pill{position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:18px;background:radial-gradient(80% 120% at 50% 0%,rgba(240,201,106,.35),rgba(212,167,63,.12));border:1px solid rgba(240,201,106,.35);transition:transform .45s var(--spring),width .45s var(--spring);z-index:0}
+.nav button{z-index:1}
+.nav button[aria-current="page"] svg{animation:hop .5s var(--spring);filter:drop-shadow(0 0 6px rgba(240,201,106,.7))}
+@keyframes hop{40%{transform:translateY(-5px) scale(1.15)}}
+body{padding-bottom:calc(100px + var(--safe-b))}
+.composer{bottom:calc(92px + var(--safe-b));background:transparent}
+.composer textarea{background:var(--glass2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* Segmented controls with a sliding gold thumb (Add tabs, Fast/Smart/Best, filters) */
+.tabs,.mode{position:relative;background:var(--glass2)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--edge)!important;border-radius:16px!important}
+.tabs .thumb,.mode .thumb{position:absolute;top:4px;bottom:4px;left:0;border-radius:12px;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 4px 16px rgba(var(--glowc),.45);transition:transform .45s var(--spring),width .45s var(--spring);z-index:0}
+.tabs button,.mode button{position:relative;z-index:1;transition:color .25s}
+.tabs button[aria-selected="true"],.mode button[aria-selected="true"]{background:none!important;color:#1b1408!important;font-weight:700}
+.tabs .ti{display:block;font-size:18px;line-height:1;margin-bottom:3px;transition:transform .4s var(--spring)}
+.tabs button[aria-selected="true"] .ti{transform:scale(1.2) rotate(-6deg)}
+.seg{padding:4px 2px 6px}.seg button{transition:background .3s,color .3s,transform .2s var(--spring)}
+.seg button[aria-pressed="true"]{box-shadow:0 4px 14px rgba(var(--glowc),.4);transform:translateY(-1px)}
+/* Add screen: headline per form, chips and inputs with a glow */
+.addf{animation:formin .5s var(--ease) both}
+@keyframes formin{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.add-head{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+.add-head .ai{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,rgba(240,201,106,.28),rgba(212,167,63,.08));border:1px solid var(--edge);box-shadow:0 0 22px rgba(var(--glowc),.25);animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-4px) rotate(3deg)}}
+.add-head b{display:block;font-size:19px;font-family:Georgia,serif;font-weight:400}.add-head small{color:var(--mut);font-size:13px}
+label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.chk,label.st-t,.st-row label{text-transform:none;letter-spacing:0;font-weight:400;font-size:14px}
+input,textarea{background:rgba(0,0,0,.22);border:1px solid var(--line);transition:border-color .25s,box-shadow .25s,background .25s}
+html[data-theme="light"] input,html[data-theme="light"] textarea{background:rgba(255,255,255,.7)}
+input:focus,textarea:focus{outline:0!important;border-color:var(--gold)!important;box-shadow:0 0 0 4px rgba(var(--glowc),.18),0 0 24px rgba(var(--glowc),.2)}
+input[type=date],input[type=datetime-local]{min-height:48px;color-scheme:dark}
+html[data-theme="light"] input[type=date],html[data-theme="light"] input[type=datetime-local]{color-scheme:light}
+.qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:-2px}
+.qchips button{font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--edge);background:rgba(var(--glowc),.08);color:var(--gold2);cursor:pointer;transition:transform .2s var(--spring),background .2s}
+.qchips button:active{transform:scale(.9)}
+html[data-theme="light"] .qchips button{color:var(--gold)}.qchips button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1408;border-color:transparent}
+.msg.ok{animation:pop2 .6s var(--spring)}@keyframes pop2{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+/* Custom picker: a glass button that opens a sheet of choices */
+select.enh{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font:inherit;font-size:16px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg);background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;transition:border-color .25s,box-shadow .25s,transform .2s var(--spring)}
+html[data-theme="light"] .pick{background:rgba(255,255,255,.7)}
+.pick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--gold2);border-bottom:2px solid var(--gold2);transform:translateY(-3px) rotate(45deg);transition:transform .3s var(--spring)}
+.pick:active{transform:scale(.97)}.pick.open{border-color:var(--gold);box-shadow:0 0 0 4px rgba(var(--glowc),.18)}.pick.open::after{transform:translateY(2px) rotate(225deg)}
+.pick.small{width:auto;font-size:12px;padding:4px 10px;border-radius:999px;gap:6px}.pick.small::after{width:6px;height:6px}
+.sheet-bg{position:fixed;inset:0;z-index:80;background:rgba(8,6,3,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s}
+.sheet-bg.on{opacity:1}
+.sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--safe-b));z-index:81;max-height:70vh;overflow:auto;border-radius:24px;padding:10px 10px 12px;background:var(--glass2);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--edge);box-shadow:0 -10px 40px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .5s var(--spring)}
+.sheet.on{transform:none}
+.sheet h4{margin:4px 8px 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);display:flex;justify-content:space-between;align-items:center}
+.sheet h4::before{content:"";position:absolute;left:50%;top:6px;width:40px;height:4px;margin-left:-20px;border-radius:9px;background:var(--line)}
+.sheet .opt{display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:16px;color:var(--fg);background:none;border:0;border-radius:14px;padding:14px 14px;cursor:pointer;text-align:left;opacity:0;transform:translateY(12px);animation:optin .45s var(--spring) forwards}
+.sheet .opt:active{background:rgba(var(--glowc),.12)}
+.sheet .opt.sel{background:linear-gradient(135deg,rgba(240,201,106,.22),rgba(212,167,63,.08));font-weight:600}
+.sheet .opt.sel::after{content:"✓";color:var(--gold2);font-weight:700;animation:pop2 .5s var(--spring)}
+@keyframes optin{to{opacity:1;transform:none}}
+/* Lists and numbers */
+.list li{transition:background .3s}.list li:active{background:rgba(var(--glowc),.06)}
+.tick{box-shadow:0 0 0 0 rgba(var(--glowc),.5)}.tick.done{animation:tickp .6s var(--spring)}
+@keyframes tickp{0%{box-shadow:0 0 0 0 rgba(92,194,138,.6)}100%{box-shadow:0 0 0 14px rgba(92,194,138,0)}}
+.big{text-shadow:0 0 24px rgba(var(--glowc),.35)}
+.sec{text-shadow:0 0 12px rgba(var(--glowc),.4)}
+.bub.ai{background:var(--glass2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:var(--edge)}
+.bub.me{box-shadow:0 6px 18px rgba(var(--glowc),.3)}
+.view.on{animation:viewin .55s var(--ease)}
+@keyframes viewin{from{opacity:0;filter:blur(6px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
+@media (prefers-reduced-motion:reduce){.aura i,.hero::after,.top h1,.btn::after,.add-head .ai{animation:none!important}}
+</style>
+<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div><div class="grain" aria-hidden="true"></div>
+<script>
+/* JCOS Glow UI behaviours. Runs after the app script; only adds effects and the picker. */
+(function () {
+  'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+
+  // Light that follows the finger across a card.
+  function lit(ev) {
+    var c = ev.target.closest && ev.target.closest('.card'); if (!c) return;
+    var r = c.getBoundingClientRect(), p = ev.touches ? ev.touches[0] : ev;
+    c.style.setProperty('--mx', (p.clientX - r.left) + 'px'); c.style.setProperty('--my', (p.clientY - r.top) + 'px');
+    c.classList.add('lit'); clearTimeout(c._lt); c._lt = setTimeout(function () { c.classList.remove('lit'); }, 900);
+  }
+  document.addEventListener('pointerdown', lit, {passive: true});
+  document.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') lit(e); }, {passive: true});
+
+  // Ripple on buttons.
+  document.addEventListener('pointerdown', function (ev) {
+    var b = ev.target.closest && ev.target.closest('.btn,.abtn,.send,.qchips button,.pick,.opt');
+    if (!b || reduce) return;
+    var r = b.getBoundingClientRect(), s = Math.max(r.width, r.height), i = document.createElement('i');
+    i.className = 'rip'; i.style.width = i.style.height = s + 'px';
+    i.style.left = (ev.clientX - r.left - s / 2) + 'px'; i.style.top = (ev.clientY - r.top - s / 2) + 'px';
+    if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+    b.style.overflow = 'hidden'; b.appendChild(i); setTimeout(function () { i.remove(); }, 650);
+  }, {passive: true});
+
+  // Sliding thumb for segmented controls (.tabs, .mode) and the dock light.
+  function thumb(box, selAttr) {
+    if (!box) return;
+    var t = q('.thumb', box); if (!t) { t = document.createElement('span'); t.className = 'thumb'; box.insertBefore(t, box.firstChild); }
+    function place() {
+      var on = qa('button', box).filter(function (b) { return b.getAttribute(selAttr) === 'true' && b.offsetParent !== null; })[0];
+      if (!on) { t.style.width = '0'; return; }
+      t.style.width = on.offsetWidth + 'px'; t.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    }
+    new MutationObserver(place).observe(box, {attributes: true, subtree: true, attributeFilter: [selAttr, 'hidden', 'style']});
+    window.addEventListener('resize', place); setTimeout(place, 50); setTimeout(place, 600);
+    box._place = place;
+  }
+  qa('.tabs').forEach(function (b) { thumb(b, 'aria-selected'); });
+  qa('.mode').forEach(function (b) { thumb(b, 'aria-selected'); });
+  var nav = q('#nav');
+  if (nav) {
+    var pill = document.createElement('span'); pill.className = 'dock-pill'; nav.insertBefore(pill, nav.firstChild);
+    var placeDock = function () {
+      var on = q('button[aria-current="page"]', nav);
+      if (!on) { pill.style.width = '0'; return; }
+      pill.style.width = on.offsetWidth + 'px'; pill.style.transform = 'translateX(' + on.offsetLeft + 'px)';
+    };
+    new MutationObserver(placeDock).observe(nav, {attributes: true, subtree: true, attributeFilter: ['aria-current', 'hidden']});
+    window.addEventListener('resize', placeDock); setTimeout(placeDock, 100);
+  }
+
+  // Add screen: an icon on each tab, a headline per form, quick chips.
+  var ICON = {'f-pay': ['₦', 'Log a payment', 'Money in. Every naira counts towards the target.'], 'f-post': ['📣', 'Log a post', 'What you published today.'],
+    'f-task': ['✓', 'Add a task', 'Put it down so it gets done.'], 'f-rem': ['⏰', 'Set a reminder', 'Your phone will ping you at the time.']};
+  qa('#v-add .tabs button').forEach(function (b) {
+    var k = ICON[b.dataset.t]; if (!k || q('.ti', b)) return;
+    var s = document.createElement('span'); s.className = 'ti'; s.textContent = k[0]; b.insertBefore(s, b.firstChild);
+  });
+  Object.keys(ICON).forEach(function (id) {
+    var f = document.getElementById(id); if (!f || q('.add-head', f)) return;
+    var h = document.createElement('div'); h.className = 'add-head';
+    h.innerHTML = '<span class="ai"></span><span><b></b><small></small></span>';
+    h.querySelector('.ai').textContent = ICON[id][0]; h.querySelector('b').textContent = ICON[id][1]; h.querySelector('small').textContent = ICON[id][2];
+    f.insertBefore(h, f.firstChild);
+  });
+  function chips(input, list, after) {
+    if (!input) return;
+    var wrap = document.createElement('div'); wrap.className = 'qchips';
+    list.forEach(function (c) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = c[0];
+      b.addEventListener('click', function () {
+        input.value = c[1](); input.dispatchEvent(new Event('input', {bubbles: true})); input.dispatchEvent(new Event('change', {bubbles: true}));
+        qa('button', wrap).forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+      wrap.appendChild(b);
+    });
+    input.addEventListener('input', function () { qa('button', wrap).forEach(function (x) { x.classList.remove('on'); }); });
+    (after || input.closest('label') || input).insertAdjacentElement('afterend', wrap);
+  }
+  function iso(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+  function plus(n) { var d = new Date(); d.setDate(d.getDate() + n); return d; }
+  function at(n, h) { var d = plus(n); d.setHours(h, 0, 0, 0); return iso(d) + 'T' + String(h).padStart(2, '0') + ':00'; }
+  var fp = document.getElementById('f-pay');
+  if (fp) chips(fp.amount, [['₦50k', function () { return 50000; }], ['₦100k', function () { return 100000; }], ['₦150k', function () { return 150000; }], ['₦250k', function () { return 250000; }]], fp.amount.closest('.row2'));
+  var ft = document.getElementById('f-task');
+  if (ft) chips(ft.due, [['Today', function () { return iso(new Date()); }], ['Tomorrow', function () { return iso(plus(1)); }], ['In 3 days', function () { return iso(plus(3)); }], ['Next week', function () { return iso(plus(7)); }]], ft.due.closest('.row2'));
+  var fr = document.getElementById('f-rem');
+  if (fr) chips(fr.start, [['In 1 hour', function () { var d = new Date(Date.now() + 3600000); return iso(d) + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }], ['Tonight 8pm', function () { return at(0, 20); }], ['Tomorrow 9am', function () { return at(1, 9); }]]);
+  // Celebrate a successful save on the Add screen.
+  var madd = document.getElementById('m-add');
+  if (madd) new MutationObserver(function () {
+    if (!madd.classList.contains('ok')) return;
+    var f = qa('#v-add form').filter(function (x) { return !x.hidden; })[0], b = f && q('.btn', f);
+    if (b) { b.classList.remove('ok-anim'); void b.offsetWidth; b.classList.add('ok-anim'); }
+  }).observe(madd, {attributes: true, childList: true, characterData: true, subtree: true});
+
+  // Custom picker for every <select>: a glass button that opens a bottom sheet.
+  var bg = null, sh = null, openSel = null;
+  function close() {
+    if (!sh) return;
+    sh.classList.remove('on'); bg.classList.remove('on');
+    if (openSel && openSel._pick) openSel._pick.classList.remove('open');
+    var s1 = sh, b1 = bg; setTimeout(function () { s1.remove(); b1.remove(); }, 450); sh = bg = null; openSel = null;
+  }
+  function labelOf(sel) { var o = sel.options[sel.selectedIndex]; return o ? o.textContent : ''; }
+  function open(sel) {
+    close(); openSel = sel; sel._pick.classList.add('open');
+    bg = document.createElement('div'); bg.className = 'sheet-bg'; bg.addEventListener('click', close);
+    sh = document.createElement('div'); sh.className = 'sheet'; sh.setAttribute('role', 'listbox');
+    var h = document.createElement('h4'), title = sel.getAttribute('aria-label') || ((sel.closest('label') || {}).firstChild || {}).textContent || 'Choose';
+    h.textContent = String(title).trim(); sh.appendChild(h);
+    qa('option', sel).forEach(function (o, i) {
+      var b = document.createElement('button'); b.type = 'button'; b.className = 'opt' + (o.selected ? ' sel' : ''); b.setAttribute('role', 'option');
+      b.textContent = o.textContent; b.style.animationDelay = (i * 35) + 'ms';
+      b.addEventListener('click', function () {
+        sel.value = o.value; sync(sel);
+        sel.dispatchEvent(new Event('input', {bubbles: true})); sel.dispatchEvent(new Event('change', {bubbles: true}));
+        setTimeout(close, 120);
+      });
+      sh.appendChild(b);
+    });
+    document.body.appendChild(bg); document.body.appendChild(sh);
+    requestAnimationFrame(function () { bg.classList.add('on'); sh.classList.add('on'); });
+  }
+  function sync(sel) { if (sel._pick) sel._pick.querySelector('span').textContent = labelOf(sel); }
+  function enhance(sel) {
+    if (sel._pick) return;
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'pick' + (sel.classList.contains('ibmax') ? ' small' : '');
+    b.setAttribute('aria-haspopup', 'listbox'); if (sel.getAttribute('aria-label')) b.setAttribute('aria-label', sel.getAttribute('aria-label'));
+    b.appendChild(document.createElement('span')); if (sel.style.flex) b.style.flex = sel.style.flex;
+    b.addEventListener('click', function (e) { e.preventDefault(); open(sel); });
+    sel.classList.add('enh'); sel.insertAdjacentElement('afterend', b); sel._pick = b; sync(sel);
+    sel.addEventListener('change', function () { sync(sel); });
+    var lab = sel.closest('label'); if (lab) lab.addEventListener('click', function (e) { if (e.target !== b && !b.contains(e.target)) { e.preventDefault(); open(sel); } });
+    new MutationObserver(function () { sync(sel); }).observe(sel, {childList: true, subtree: true, attributes: true});
+  }
+  function scan() { qa('select').forEach(enhance); qa('select.enh').forEach(sync); }
+  scan(); setInterval(scan, 1500);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+
+  // Numbers count up when a view opens.
+  function countUp(root) {
+    if (reduce) return;
+    qa('.big, .wins b, .cd b', root).forEach(function (n) {
+      var txt = n.textContent, m = /^([^\d-]*)(-?[\d,]+)(.*)$/.exec(txt); if (!m || n._counting) return;
+      var to = Number(m[2].replace(/,/g, '')); if (!isFinite(to) || Math.abs(to) < 2) return;
+      n._counting = true; var t0 = performance.now(), dur = 900, comma = m[2].indexOf(',') >= 0;
+      (function step(t) {
+        var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = Math.round(to * e);
+        n.textContent = m[1] + (comma ? v.toLocaleString('en-GB') : v) + m[3];
+        if (k < 1) requestAnimationFrame(step); else { n.textContent = txt; n._counting = false; }
+      })(t0);
+    });
+  }
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) { if (m.target.classList && m.target.classList.contains('view') && m.target.classList.contains('on')) { countUp(m.target); qa('.tabs,.mode', m.target).forEach(function (b) { if (b._place) b._place(); }); } });
+  }).observe(document.body, {attributes: true, subtree: true, attributeFilter: ['class']});
+  setTimeout(function () { countUp(q('.view.on')); }, 300);
 })();
 </script>
 </body>
