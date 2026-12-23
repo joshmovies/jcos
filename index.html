@@ -272,6 +272,366 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
 .voice-note{font-size:12px;color:var(--mut);text-align:center;margin:0 0 4px}
 .speak{background:none;border:0;color:var(--mut);font-size:12px;cursor:pointer;padding:4px 0 0;text-decoration:underline}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Fonts load in the background (media="print" until ready) so a slow network never holds the screen back. -->
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style id="glow-ui">
+/* ===== JCOS Glow UI (23 Dec 2026): living background, glass cards, gold light, custom pickers ===== */
+:root{--glass:rgba(30,26,19,.62);--glass2:rgba(38,33,23,.72);--edge:rgba(240,201,106,.28);--glowc:212,167,63;--spring:cubic-bezier(.3,1.5,.5,1);--ease:cubic-bezier(.2,.7,.2,1)}
+html[data-theme="light"]{--glass:rgba(255,252,246,.72);--glass2:rgba(255,250,240,.82);--edge:rgba(168,122,18,.28)}
+body{background:var(--bg)}
+/* Living background: slow gold aurora + fine grain */
+.aura{position:fixed;inset:-20vmax;z-index:-2;pointer-events:none;filter:blur(60px) saturate(1.3);opacity:.85}
+.aura i{position:absolute;border-radius:50%;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite alternate}
+.aura i:nth-child(1){width:60vmax;height:60vmax;left:5%;top:-5%;background:radial-gradient(circle,rgba(240,201,106,.55),transparent 65%)}
+.aura i:nth-child(2){width:50vmax;height:50vmax;right:0;top:30%;background:radial-gradient(circle,rgba(212,120,63,.42),transparent 65%);animation-duration:32s;animation-delay:-8s}
+.aura i:nth-child(3){width:55vmax;height:55vmax;left:20%;bottom:-10%;background:radial-gradient(circle,rgba(150,110,40,.45),transparent 65%);animation-duration:38s;animation-delay:-15s}
+html[data-theme="light"] .aura{opacity:.35}html[data-theme="light"] .aura i{mix-blend-mode:multiply}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8vmax,6vmax) scale(1.15)}100%{transform:translate(-6vmax,10vmax) scale(.95)}}
+.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* Glass cards with a gold edge and a light that follows your finger */
+.card,.st-group{position:relative;background:var(--glass)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--edge)!important;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 30px rgba(0,0,0,.28)!important;overflow:hidden;transition:transform .35s var(--ease),box-shadow .35s}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,-40%),rgba(var(--glowc),.18),transparent 60%);opacity:0;transition:opacity .4s}
+.card.lit::before{opacity:1}
+.card:active{transform:scale(.985)}
+.hero{background:radial-gradient(120% 140% at 100% 0%,rgba(212,167,63,.32),transparent 60%),var(--glass)!important;border-color:rgba(240,201,106,.55)!important}
+.hero::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,rgba(240,201,106,.9) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:orbit 6s linear infinite}
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes orbit{to{--ang:360deg}}
+.top h1{background:linear-gradient(100deg,var(--fg) 30%,var(--gold2) 50%,var(--fg) 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite}
+@keyframes sheen{0%,60%{background-position:100% 0}100%{background-position:-50% 0}}
+/* Buttons: light sweep and a ripple where you tap */
+.btn,.abtn.pri,.send{position:relative;overflow:hidden;box-shadow:0 6px 20px rgba(var(--glowc),.35)}
+.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:sweep 3.6s ease-in-out infinite}
+@keyframes sweep{0%,70%{left:-60%}100%{left:130%}}
+.rip{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .6s ease-out forwards}
+@keyframes rip{to{transform:scale(4);opacity:0}}
+.btn.ok-anim{animation:okp .7s var(--spring)}
+@keyframes okp{30%{transform:scale(1.06);filter:brightness(1.2)}}
+/* Floating dock: glass pill with a gold light that slides to the current tab */
+.nav{left:12px;right:12px;bottom:calc(10px + var(--safe-b));padding:6px;border-radius:24px;border:1px solid var(--edge);background:var(--glass2);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.nav .dock-pill{position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:18px;background:radial-gradient(80% 120% at 50% 0%,rgba(240,201,106,.35),rgba(212,167,63,.12));border:1px solid rgba(240,201,106,.35);transition:transform .45s var(--spring),width .45s var(--spring);z-index:0}
+.nav button{z-index:1}
+.nav button[aria-current="page"] svg{animation:hop .5s var(--spring);filter:drop-shadow(0 0 6px rgba(240,201,106,.7))}
+@keyframes hop{40%{transform:translateY(-5px) scale(1.15)}}
+body{padding-bottom:calc(100px + var(--safe-b))}
+.composer{bottom:calc(92px + var(--safe-b));background:transparent}
+.composer textarea{background:var(--glass2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* Segmented controls with a sliding gold thumb (Add tabs, Fast/Smart/Best, filters) */
+.tabs,.mode{position:relative;background:var(--glass2)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--edge)!important;border-radius:16px!important}
+.tabs .thumb,.mode .thumb{position:absolute;top:4px;bottom:4px;left:0;border-radius:12px;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 4px 16px rgba(var(--glowc),.45);transition:transform .45s var(--spring),width .45s var(--spring);z-index:0}
+.tabs button,.mode button{position:relative;z-index:1;transition:color .25s}
+.tabs button[aria-selected="true"],.mode button[aria-selected="true"]{background:none!important;color:#1b1408!important;font-weight:700}
+.tabs .ti{display:block;font-size:18px;line-height:1;margin-bottom:3px;transition:transform .4s var(--spring)}
+.tabs button[aria-selected="true"] .ti{transform:scale(1.2) rotate(-6deg)}
+.seg{padding:4px 2px 6px}.seg button{transition:background .3s,color .3s,transform .2s var(--spring)}
+.seg button[aria-pressed="true"]{box-shadow:0 4px 14px rgba(var(--glowc),.4);transform:translateY(-1px)}
+/* Add screen: headline per form, chips and inputs with a glow */
+.addf{animation:formin .5s var(--ease) both}
+@keyframes formin{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
+.add-head{display:flex;align-items:center;gap:12px;margin:0 0 4px}
+.add-head .ai{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,rgba(240,201,106,.28),rgba(212,167,63,.08));border:1px solid var(--edge);box-shadow:0 0 22px rgba(var(--glowc),.25);animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-4px) rotate(3deg)}}
+.add-head b{display:block;font-size:19px;font-family:Georgia,serif;font-weight:400}.add-head small{color:var(--mut);font-size:13px}
+label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+.chk,label.st-t,.st-row label{text-transform:none;letter-spacing:0;font-weight:400;font-size:14px}
+input,textarea{background:rgba(0,0,0,.22);border:1px solid var(--line);transition:border-color .25s,box-shadow .25s,background .25s}
+html[data-theme="light"] input,html[data-theme="light"] textarea{background:rgba(255,255,255,.7)}
+input:focus,textarea:focus{outline:0!important;border-color:var(--gold)!important;box-shadow:0 0 0 4px rgba(var(--glowc),.18),0 0 24px rgba(var(--glowc),.2)}
+input[type=date],input[type=datetime-local]{min-height:48px;color-scheme:dark}
+html[data-theme="light"] input[type=date],html[data-theme="light"] input[type=datetime-local]{color-scheme:light}
+.qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:-2px}
+.qchips button{font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--edge);background:rgba(var(--glowc),.08);color:var(--gold2);cursor:pointer;transition:transform .2s var(--spring),background .2s}
+.qchips button:active{transform:scale(.9)}
+html[data-theme="light"] .qchips button{color:var(--gold)}.qchips button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1408;border-color:transparent}
+.msg.ok{animation:pop2 .6s var(--spring)}@keyframes pop2{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+/* Custom picker: a glass button that opens a sheet of choices */
+select.enh{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font:inherit;font-size:16px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg);background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;transition:border-color .25s,box-shadow .25s,transform .2s var(--spring)}
+html[data-theme="light"] .pick{background:rgba(255,255,255,.7)}
+.pick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--gold2);border-bottom:2px solid var(--gold2);transform:translateY(-3px) rotate(45deg);transition:transform .3s var(--spring)}
+.pick:active{transform:scale(.97)}.pick.open{border-color:var(--gold);box-shadow:0 0 0 4px rgba(var(--glowc),.18)}.pick.open::after{transform:translateY(2px) rotate(225deg)}
+.pick.small{width:auto;font-size:12px;padding:4px 10px;border-radius:999px;gap:6px}.pick.small::after{width:6px;height:6px}
+.sheet-bg{position:fixed;inset:0;z-index:80;background:rgba(8,6,3,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s}
+.sheet-bg.on{opacity:1}
+.sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--safe-b));z-index:81;max-height:70vh;overflow:auto;border-radius:24px;padding:10px 10px 12px;background:var(--glass2);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--edge);box-shadow:0 -10px 40px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .5s var(--spring)}
+.sheet.on{transform:none}
+.sheet h4{margin:4px 8px 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);display:flex;justify-content:space-between;align-items:center}
+.sheet h4::before{content:"";position:absolute;left:50%;top:6px;width:40px;height:4px;margin-left:-20px;border-radius:9px;background:var(--line)}
+.sheet .opt{display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:16px;color:var(--fg);background:none;border:0;border-radius:14px;padding:14px 14px;cursor:pointer;text-align:left;opacity:0;transform:translateY(12px);animation:optin .45s var(--spring) forwards}
+.sheet .opt:active{background:rgba(var(--glowc),.12)}
+.sheet .opt.sel{background:linear-gradient(135deg,rgba(240,201,106,.22),rgba(212,167,63,.08));font-weight:600}
+.sheet .opt.sel::after{content:"✓";color:var(--gold2);font-weight:700;animation:pop2 .5s var(--spring)}
+@keyframes optin{to{opacity:1;transform:none}}
+/* Lists and numbers */
+.list li{transition:background .3s}.list li:active{background:rgba(var(--glowc),.06)}
+.tick{box-shadow:0 0 0 0 rgba(var(--glowc),.5)}.tick.done{animation:tickp .6s var(--spring)}
+@keyframes tickp{0%{box-shadow:0 0 0 0 rgba(92,194,138,.6)}100%{box-shadow:0 0 0 14px rgba(92,194,138,0)}}
+.big{text-shadow:0 0 24px rgba(var(--glowc),.35)}
+.sec{text-shadow:0 0 12px rgba(var(--glowc),.4)}
+.bub.ai{background:var(--glass2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:var(--edge)}
+.bub.me{box-shadow:0 6px 18px rgba(var(--glowc),.3)}
+.view.on{animation:viewin .55s var(--ease)}
+@keyframes viewin{from{opacity:0;filter:blur(6px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
+@media (prefers-reduced-motion:reduce){.aura i,.hero::after,.top h1,.btn::after,.add-head .ai{animation:none!important}}
+</style>
+<style id="add-ui">
+/* ===== Add screen, calm version: four tiles, each opens its own form in a sheet ===== */
+#v-add .tabs,#v-add>.card{display:none!important}
+.add-hi{margin:6px 2px 16px}.add-hi h2{font-family:Georgia,serif;font-weight:400;font-size:30px;line-height:1.15}.add-hi p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-height:150px;padding:18px 16px;border-radius:22px;border:1px solid var(--edge);background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--fg);font:inherit;text-align:left;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .35s var(--spring),box-shadow .35s;animation:tilein .6s var(--spring) both}
+.tile:nth-child(2){animation-delay:.07s}.tile:nth-child(3){animation-delay:.14s}.tile:nth-child(4){animation-delay:.21s}
+@keyframes tilein{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+.tile:active{transform:scale(.95)}
+.tile::after{content:"";position:absolute;right:-30%;top:-40%;width:90%;height:90%;border-radius:50%;background:radial-gradient(circle,var(--tc),transparent 70%);opacity:.35;transition:opacity .3s}
+.tile .ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:24px;font-weight:700;color:#1b1408;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 6px 18px rgba(var(--glowc),.4)}
+.tile b{display:block;font-size:17px;font-weight:650}.tile small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;line-height:1.35}
+.tile.t-pay{--tc:rgba(92,194,138,.9)}.tile.t-post{--tc:rgba(232,115,95,.9)}.tile.t-task{--tc:rgba(240,201,106,.9)}.tile.t-rem{--tc:rgba(120,150,255,.8)}
+.add-up{margin-top:22px}.add-up .card{margin:0}
+/* Sheet */
+.fsheet-bg{position:fixed;inset:0;z-index:70;background:rgba(8,6,3,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .35s}
+.fsheet-bg.on{opacity:1}
+.fsheet{position:fixed;left:0;right:0;bottom:0;z-index:71;max-height:92vh;overflow:auto;padding:12px 18px calc(22px + var(--safe-b));border-radius:28px 28px 0 0;background:var(--bg);border-top:1px solid var(--edge);box-shadow:0 -20px 60px rgba(0,0,0,.55);transform:translateY(105%);transition:transform .55s var(--spring)}
+.fsheet.on{transform:none}
+.fsheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
+.fsheet .fh{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+.fsheet .fh .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:700;color:#1b1408;background:linear-gradient(135deg,var(--gold2),var(--gold))}
+.fsheet .fh b{flex:1;font-family:Georgia,serif;font-weight:400;font-size:24px}
+.fsheet .x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:18px;cursor:pointer}
+.fsheet form{gap:16px;min-width:0}.fsheet *{max-width:100%}
+.fsheet .row2{grid-template-columns:1fr 1fr}
+/* The one field that matters, big */
+#f-pay .hero-amt{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0 4px}
+#f-pay .hero-amt span{font-size:40px;color:var(--gold2);font-family:Georgia,serif}
+#f-pay .hero-amt input{width:7ch;min-width:0;flex:0 1 auto;font-size:46px;font-family:Georgia,serif;text-align:center;border:0!important;background:none!important;box-shadow:none!important;padding:0;font-variant-numeric:tabular-nums;color:var(--fg)}
+#f-task input[name=task],#f-post input[name=hook],#f-rem input[name=what]{font-size:20px;padding:16px}
+.qchips{justify-content:center}
+.moreopt{border:1px solid var(--line);border-radius:16px;padding:0 14px}
+.moreopt summary{list-style:none;cursor:pointer;padding:14px 0;font-size:14px;font-weight:600;color:var(--gold2);display:flex;justify-content:space-between}
+.moreopt summary::-webkit-details-marker{display:none}
+.moreopt summary::after{content:"+";font-size:18px;line-height:1;transition:transform .3s var(--spring)}
+.moreopt[open] summary::after{transform:rotate(45deg)}
+.moreopt .in{display:grid;gap:14px;padding-bottom:14px;animation:formin .4s var(--ease)}
+.fsheet .btn{padding:17px;font-size:17px;border-radius:16px}
+.toast{position:fixed;left:50%;bottom:calc(110px + var(--safe-b));z-index:90;transform:translate(-50%,30px);opacity:0;padding:12px 18px;border-radius:999px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1408;font-weight:700;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .5s var(--spring),opacity .3s;white-space:nowrap}
+.toast.on{transform:translate(-50%,0);opacity:1}
+body.mlocked .tile[data-money]{display:none}
+</style>
+<style id="luxe">
+/* ===== Night luxe (B), chosen 23 Dec 2026: deep black, glowing gold, Syne headlines and numbers ===== */
+:root{--bg:#07060a;--panel:#141009;--panel2:#1c160d;--line:#3a2e1a;--fg:#fff6e2;--mut:#c9b98f;--gold:#ffb347;--gold2:#ffe3a0;--glowc:255,190,60;--glass:rgba(22,17,10,.72);--glass2:rgba(26,20,12,.86);--edge:rgba(255,200,90,.32);--navbg:rgba(10,8,5,.92);--topfade:rgba(7,6,10,0)}
+html[data-theme="light"]{--glowc:200,130,20}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html:not([data-theme="light"]) body{background:#07060a}
+.top h1,.serif,.add-hi h2,.fsheet .fh b,.st-h,.add-head b{font-family:Syne,Inter,sans-serif!important;font-weight:800!important;letter-spacing:-.4px}
+.top h1{font-size:23px;white-space:nowrap;letter-spacing:-.6px!important;background:linear-gradient(100deg,var(--fg) 25%,var(--gold2) 45%,var(--gold) 55%,var(--fg) 75%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.big,.cd b,.wins b,#t-pct,.tile b,.k-num{font-family:Syne,Inter,sans-serif!important;font-weight:800!important}
+#t-pct{font-family:Syne,sans-serif!important}
+.big{font-size:46px;color:var(--gold2);text-shadow:0 0 24px rgba(var(--glowc),.6)}
+html[data-theme="light"] .big{color:var(--gold);text-shadow:none}
+.label,.sec,.slabel{letter-spacing:.18em}
+/* Aurora: warmer, stronger */
+.aura{opacity:1}
+.aura i:nth-child(1){background:radial-gradient(circle,rgba(255,190,60,.5),transparent 62%)}
+.aura i:nth-child(2){background:radial-gradient(circle,rgba(255,110,60,.32),transparent 62%)}
+.aura i:nth-child(3){background:radial-gradient(circle,rgba(255,160,40,.26),transparent 62%)}
+/* Cards: dark glass, gold hairline, soft inner light */
+.card,.st-group,.tile{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015)) ,var(--glass)!important;border-color:rgba(255,200,90,.2)!important;border-radius:24px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 40px rgba(0,0,0,.45)!important}
+/* Hero money card: tilted, glowing, with a light that sweeps across */
+.hero{background:linear-gradient(135deg,#2a1c06,#120c04)!important;border:1px solid rgba(255,200,90,.6)!important;box-shadow:0 0 44px rgba(var(--glowc),.28),inset 0 1px 0 rgba(255,255,255,.16)!important;transform:perspective(800px) rotateX(3deg) rotateY(-3deg);transition:transform .6s var(--spring)}
+html[data-theme="light"] .hero{background:linear-gradient(135deg,#fff3d6,#ffe2a6)!important}
+.hero:active{transform:perspective(800px) rotateX(0) rotateY(0) scale(.98)}
+.hero .sweep{position:absolute;top:0;left:0;width:40%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,230,160,.22),transparent);animation:luxsweep 3.8s ease-in-out infinite}
+@keyframes luxsweep{from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(330%) skewX(-20deg)}}
+.ring{filter:drop-shadow(0 0 14px rgba(var(--glowc),.65))}
+.bar{background:rgba(255,255,255,.1);height:9px}
+.bar i{background:linear-gradient(90deg,#ffe3a0,#ff9d2e)!important;box-shadow:0 0 14px #ffb347}
+/* The rally banner and "do now" style gold cards float gently */
+.rally{background:linear-gradient(160deg,#ffd27a,#ff9d2e);box-shadow:0 10px 30px rgba(var(--glowc),.35);border-radius:22px;animation:luxfloat 5s ease-in-out infinite}
+@keyframes luxfloat{50%{transform:translateY(-4px)}}
+/* Buttons and chips */
+.btn,.abtn.pri,.send,.bub.me,.seg button[aria-pressed="true"],.qchips button.on{background:linear-gradient(135deg,#ffe3a0,#ff9d2e)!important;color:#1a1002!important;box-shadow:0 0 22px rgba(var(--glowc),.45)!important}
+.tabs .thumb,.mode .thumb{background:linear-gradient(135deg,#ffe3a0,#ff9d2e);box-shadow:0 0 22px rgba(var(--glowc),.55)}
+.abtn,.chip,.chips button,.qchips button,.seg button{border-color:rgba(255,200,90,.25)}
+.cnt{background:rgba(var(--glowc),.2);color:var(--gold2);box-shadow:0 0 12px rgba(var(--glowc),.3)}
+.sec{color:var(--gold2);text-shadow:0 0 14px rgba(var(--glowc),.55)}
+.sec::after{background:linear-gradient(90deg,rgba(255,200,90,.6),transparent)}
+/* Dock: floating pill, glowing active tab, glowing + */
+.nav{border-radius:999px;left:14px;right:14px;bottom:calc(14px + var(--safe-b));background:rgba(12,9,5,.9);border-color:rgba(255,200,90,.35);box-shadow:0 14px 40px rgba(0,0,0,.7)}
+.nav .dock-pill{border-radius:999px;background:linear-gradient(135deg,#ffe3a0,#ff9d2e);border:0;box-shadow:0 0 22px rgba(var(--glowc),.6);top:7px;bottom:7px}
+.nav button[aria-current="page"]{color:#1a1002!important;font-weight:700}
+.nav button[aria-current="page"] svg{filter:none}
+.nav button[data-v="add"]:not([aria-current]) svg{color:var(--gold2);filter:drop-shadow(0 0 8px rgba(var(--glowc),.8))}
+/* Charts: bars grow and the best day glows */
+.wk rect[fill="#d4a73f"]{fill:url(#luxbar)}.wk rect{filter:drop-shadow(0 0 6px rgba(var(--glowc),.55))}
+#m-chart path,#k-week path{filter:drop-shadow(0 0 6px rgba(var(--glowc),.7))}
+/* Add tiles, sheets, chat */
+.tile .ic,.fsheet .fh .ic{background:linear-gradient(135deg,#ffe3a0,#ff9d2e);box-shadow:0 0 22px rgba(var(--glowc),.55)}
+.tile:nth-child(odd){animation:tilein .6s var(--spring) both,luxfloat 6s 1s ease-in-out infinite}
+.fsheet{background:linear-gradient(180deg,#140f08,#07060a);border-top-color:rgba(255,200,90,.45)}
+html[data-theme="light"] .fsheet{background:var(--bg)}
+#f-pay .hero-amt input,#f-pay .hero-amt span{font-family:Syne,sans-serif!important;font-weight:800;color:var(--gold2);text-shadow:0 0 22px rgba(var(--glowc),.5)}
+.bub.ai{border-color:rgba(255,200,90,.22)}
+input:focus,textarea:focus,.pick.open{box-shadow:0 0 0 4px rgba(var(--glowc),.2),0 0 26px rgba(var(--glowc),.3)!important}
+.add-hi h2{font-size:25px!important;line-height:1.15}.tile b{font-size:15px}#model-pick{overflow:visible}.composer textarea{resize:none}.fsheet .fh b{font-size:22px}
+@media (prefers-reduced-motion:reduce){.hero{transform:none}.hero .sweep,.rally,.tile{animation:none!important}}
+</style>
+<style id="minimal">
+/* ===== Minimal pass (23 Dec 2026): B's look, less noise. Glow only on the hero, the main button and the current tab. ===== */
+.aura{opacity:.55}
+.grain{opacity:.04}
+/* Dock: icons only, a small gold dot under the current one */
+.nav{height:auto;padding:8px 10px calc(8px + 0px)}
+.nav button{font-size:0!important;gap:0;padding:12px 0}
+.nav button svg{width:24px;height:24px;stroke-width:1.6}
+.nav .dock-pill{display:none}
+.nav button[aria-current="page"]{color:var(--gold2)!important}
+.nav button[aria-current="page"]::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.nav button[aria-current="page"] svg{filter:drop-shadow(0 0 8px rgba(var(--glowc),.7))}
+.nav button[data-v="add"]:not([aria-current]) svg{filter:none;color:var(--mut)}
+.badge{font-size:10px!important}
+/* Calmer type: labels smaller and quieter, fewer capitals shouting */
+.label,.sec,.slabel{letter-spacing:.12em;font-size:11px}
+.sec{text-shadow:none;margin-top:26px}
+.cnt{box-shadow:none}
+/* Cards: no shadow stack, a single hairline */
+.card,.st-group,.tile{box-shadow:none!important;border-color:rgba(255,200,90,.12)!important;background:rgba(255,255,255,.025)!important}
+.card::before{display:none}
+.hero{box-shadow:0 0 40px rgba(var(--glowc),.2)!important;border-color:rgba(255,200,90,.45)!important;background:linear-gradient(135deg,#21170a,#0e0a05)!important}
+html[data-theme="light"] .card,html[data-theme="light"] .tile{background:#fffcf6!important}
+html[data-theme="light"] .hero{background:linear-gradient(135deg,#fff3d6,#ffe2a6)!important}
+.rally{animation:none;box-shadow:none;background:none;color:var(--gold2);border:1px solid rgba(255,200,90,.3);font-weight:600}
+.rally b{color:var(--gold2)}
+html[data-theme="light"] .rally,html[data-theme="light"] .rally b{color:var(--gold)}
+/* Buttons: only the main one glows; the rest are quiet outlines */
+.abtn,.chips button,.qchips button,.seg button{background:none!important;box-shadow:none!important}
+.abtn.pri,.seg button[aria-pressed="true"],.qchips button.on{box-shadow:none!important}
+.btn,.send{box-shadow:0 0 22px rgba(var(--glowc),.35)!important}
+.btn::after{display:none}
+/* Add: plain line icons, one word each, no subtitles */
+.add-hi p{display:none}
+.add-hi h2{font-size:24px!important}
+.tiles{gap:10px}
+.tile{min-height:112px;padding:18px;gap:18px;animation:tilein .5s var(--spring) both!important}
+.tile::after,.tile small{display:none}
+.tile .ic{width:auto;height:auto;background:none!important;box-shadow:none!important;color:var(--gold2);font-size:0}
+.tile .ic svg,.fsheet .fh .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-size:16px!important;font-family:Inter,sans-serif!important;font-weight:600!important;letter-spacing:0}
+.fsheet .fh .ic{width:auto;height:auto;background:none;box-shadow:none;color:var(--gold2);font-size:0}
+/* Ask: no emoji on the model picker */
+#model-pick button{font-size:13px}
+/* Tabs on Ask: quieter thumb */
+.tabs .thumb,.mode .thumb{box-shadow:none}
+</style>
+<style id="motion">
+/* ===== Motion pass (23 Dec 2026), after readymadeincome.vercel.app: gold edges back, a gold line runs round the card in focus,
+   cards rise in as you scroll, headings fill with gold, the rally rolls line by line, a progress line at the top ===== */
+@property --run{syntax:'<angle>';inherits:false;initial-value:0deg}
+.card,.st-group,.tile{border-color:rgba(255,200,90,.38)!important}
+html[data-theme="light"] .card,html[data-theme="light"] .tile{border-color:rgba(168,122,18,.35)!important}
+/* The running gold line */
+.card::after,.tile::after{content:"";display:block!important;position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:conic-gradient(from var(--run),transparent 0 62%,rgba(255,227,160,.0) 66%,#ffe3a0 76%,#ff9d2e 82%,transparent 88%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:run 3.2s linear infinite}
+.card.focus::after,.tile:active::after,.tile:hover::after{opacity:1}
+.card.focus{box-shadow:0 0 30px rgba(var(--glowc),.18)!important}
+@keyframes run{to{--run:360deg}}
+/* Rise in on scroll */
+.rv{opacity:0;transform:translateY(26px) scale(.985);filter:blur(6px);transition:opacity .7s var(--ease),transform .8s var(--spring),filter .7s var(--ease)}
+.rv.in{opacity:1;transform:none;filter:none}
+/* Headings fill with gold, letter by letter */
+.sec .fl span{opacity:.18;transition:opacity .5s,color .5s,text-shadow .5s}
+.sec.in .fl span{opacity:1;text-shadow:0 0 12px rgba(var(--glowc),.45)}
+/* Serif italic accent, as on the reference */
+.ital{font-family:"Instrument Serif",Georgia,serif!important;font-style:italic;font-weight:400!important;letter-spacing:0!important}
+.top h1 .ital{font-size:1.18em}
+/* Rally: rolls one line at a time */
+.rally{overflow:hidden}
+.rally .roll{display:block;height:1.5em;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+.rally .roll i{display:block;font-style:normal;height:1.5em;line-height:1.5em;transition:transform .7s var(--spring)}
+.rally b{font-family:Syne,sans-serif;letter-spacing:.5px;margin-top:6px}
+/* Progress line along the top while you scroll */
+.prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:50;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#ffe3a0,#ff9d2e);box-shadow:0 0 10px #ffb347;pointer-events:none}
+/* Cards ease back slightly as they leave the top, like a stack */
+.card.away{transform:scale(.97);opacity:.6;transition:transform .4s,opacity .4s}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;filter:none}.card::after,.tile::after{animation:none}.sec .fl span{opacity:1}}
+</style>
+<style id="motion2">
+/* ===== Motion pass 2: sections that really move ===== */
+/* Cards: scale and light up as they reach the middle of the screen, tilt under your finger */
+.view.on .card{transform-origin:50% 50%;transition:transform .25s ease-out,opacity .25s ease-out,box-shadow .5s;will-change:transform}
+.view.on .card.in{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));opacity:var(--o,1)}
+.view.on .card.hero.in{transform:perspective(900px) rotateX(calc(3deg + var(--rx,0deg))) rotateY(calc(-3deg + var(--ry,0deg))) scale(var(--s,1))}
+/* Entrance: each card flips up from below, one after another, every time a screen opens */
+.rv:not(.in){opacity:0!important;transform:perspective(900px) rotateX(32deg) translateY(80px) scale(.88)!important;filter:blur(8px)}
+.rv.in{animation:flipin .9s cubic-bezier(.2,1.3,.4,1) both;animation-delay:var(--d,0ms)}
+@keyframes flipin{from{opacity:0;transform:perspective(900px) rotateX(32deg) translateY(80px) scale(.88);filter:blur(8px)}to{opacity:1;filter:none}}
+/* Inside a card, the lines arrive one by one */
+.card.in>*{animation:kid .7s var(--ease) both}
+.card.in>*:nth-child(1){animation-delay:calc(var(--d,0ms) + .15s)}.card.in>*:nth-child(2){animation-delay:calc(var(--d,0ms) + .25s)}.card.in>*:nth-child(3){animation-delay:calc(var(--d,0ms) + .35s)}.card.in>*:nth-child(n+4){animation-delay:calc(var(--d,0ms) + .45s)}
+@keyframes kid{from{opacity:0;transform:translateY(12px)}}
+/* Focus: a bright gold comet runs round the card, with a glow behind it */
+/* Section headings: slide in, and the gold rule draws across */
+.sec{transform:translateX(-24px);opacity:.2;transition:transform .7s var(--spring),opacity .5s}
+.sec.in{transform:none;opacity:1}
+.sec::after{transform:scaleX(0);transform-origin:left;transition:transform 1.1s var(--ease) .2s}
+.sec.in::after{transform:scaleX(1)}
+/* Switching screens: the old one blurs away, the new one slides in */
+.view.on{animation:viewswap .6s cubic-bezier(.2,.9,.3,1) both}
+@keyframes viewswap{from{opacity:0;transform:translateX(30px) scale(.97);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+.card.away{opacity:var(--o,1)!important}
+@media (prefers-reduced-motion:reduce){.view.on .card.in{transform:none;opacity:1}.rv:not(.in){opacity:1!important;transform:none!important;filter:none}.card.in>*,.rv.in,.view.on{animation:none}.sec{transform:none;opacity:1}}
+</style>
+<style id="motion3">
+/* ===== Motion pass 3: a different entrance and exit for each card ===== */
+.rv.in{animation-name:var(--in,flipin)!important;animation-duration:.85s!important;animation-timing-function:cubic-bezier(.2,1,.3,1)!important}
+.rv:not(.in){transform:none!important;filter:none}
+@keyframes inSwipeL{from{opacity:0;transform:translateX(-110%) rotate(-3deg)}to{opacity:1;transform:none}}
+@keyframes inSwipeR{from{opacity:0;transform:translateX(110%) rotate(3deg)}to{opacity:1;transform:none}}
+@keyframes inDissolve{from{opacity:0;filter:blur(18px) saturate(0);transform:scale(1.04)}to{opacity:1;filter:none;transform:none}}
+@keyframes inZoom{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.03)}100%{transform:none}}
+@keyframes inWipe{from{opacity:1;clip-path:inset(0 100% 0 0 round 24px)}to{opacity:1;clip-path:inset(0 0 0 0 round 24px)}}
+@keyframes inDrop{0%{opacity:0;transform:translateY(-60px)}60%{opacity:1;transform:translateY(8px)}100%{transform:none}}
+@keyframes inFlip{from{opacity:0;transform:perspective(900px) rotateY(-70deg);transform-origin:left center}to{opacity:1;transform:none}}
+@keyframes inUnfold{from{opacity:0;clip-path:inset(50% 0 50% 0 round 24px)}to{opacity:1;clip-path:inset(0 0 0 0 round 24px)}}
+/* Exits, played before the next screen comes in */
+.card.out{animation:var(--out,outDissolve) .32s cubic-bezier(.5,0,.8,.4) both!important}
+@keyframes outSwipeL{to{opacity:0;transform:translateX(-80%) rotate(-2deg)}}
+@keyframes outSwipeR{to{opacity:0;transform:translateX(80%) rotate(2deg)}}
+@keyframes outDissolve{to{opacity:0;filter:blur(14px);transform:scale(.97)}}
+@keyframes outZoom{to{opacity:0;transform:scale(.8)}}
+@keyframes outWipe{to{clip-path:inset(0 0 0 100% round 24px)}}
+@keyframes outSink{to{opacity:0;transform:translateY(60px)}}
+.view.on{animation:none}
+@media (prefers-reduced-motion:reduce){.rv.in,.card.out{animation:none!important}}
+</style>
+<style id="ask-fix">
+/* Ask: the Chat now / Hand off a job / Talk bar stays put under the header, no motion */
+.mode{position:sticky!important;top:var(--headh,72px)!important;z-index:7!important;animation:none!important;transform:none!important;background:rgba(10,8,5,.94)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+html[data-theme="light"] .mode{background:rgba(246,241,231,.95)!important}
+.mode .thumb{transition:transform .35s ease,width .35s ease}
+/* Your chat messages: same dark bubble as the replies, your words in an italic serif */
+.bub.me{background:var(--glass2)!important;color:var(--fg)!important;border:1px solid rgba(255,200,90,.22)!important;box-shadow:none!important;font-family:Inter,-apple-system,sans-serif!important;font-style:italic;font-size:15px;line-height:1.45;letter-spacing:0}
+.bub.me .done-chip{color:var(--ok);font-family:Inter,sans-serif;font-style:normal}
+#model-pick,#model-pick button{box-shadow:none!important;overflow:visible!important}
+</style>
+<style id="model-dd">
+/* Model choice lives in the message bar as a small drop-down, so it stays put with the box you type in */
+#model-pick{display:none!important}
+.composer{align-items:center}.composer textarea{min-width:0}
+.composer .mdl{flex:none;position:relative}
+.composer .mdl .pick{width:auto;min-height:48px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gold2);background:var(--glass2);border:1px solid rgba(255,200,90,.28);gap:6px;text-transform:none;letter-spacing:0}
+.composer .mdl .pick::after{width:6px;height:6px}
+</style>
+<!-- ALL styles belong here in the head. A style block further down the page makes the old look flash on opening. -->
+<style id="boot">
+html{background:#07060a}html[data-theme="light"]{background:#f6f1e7}
+html.boot body{visibility:hidden}
+</style>
+<script>/* Keep the screen plain until the scripts at the end have finished building it; 3s safety net. */
+document.documentElement.classList.add('boot');setTimeout(function(){document.documentElement.classList.remove('boot');},3000);</script>
 </head>
 <body>
 <div class="wrap">
@@ -2195,116 +2555,16 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
   window.addEventListener('resize', function () { if (D) chart(); });
   if ('serviceWorker' in navigator) {
     // New versions: check each time the app comes back to the screen, and reload once the new one takes over.
-    var hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+    // Just opened: the page itself came fresh from the network, so no reload is needed (it only made the screen flash).
+    var hadCtl = !!navigator.serviceWorker.controller, reloaded = false, openedAt = Date.now();
     navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(function (reg) {
       reg.update().catch(function () {});
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); });
     }).catch(function () {});
-    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl && !reloaded && Date.now() - openedAt > 15000) { reloaded = true; location.reload(); } });
   }
 })();
 </script>
-<style id="glow-ui">
-/* ===== JCOS Glow UI (23 Dec 2026): living background, glass cards, gold light, custom pickers ===== */
-:root{--glass:rgba(30,26,19,.62);--glass2:rgba(38,33,23,.72);--edge:rgba(240,201,106,.28);--glowc:212,167,63;--spring:cubic-bezier(.3,1.5,.5,1);--ease:cubic-bezier(.2,.7,.2,1)}
-html[data-theme="light"]{--glass:rgba(255,252,246,.72);--glass2:rgba(255,250,240,.82);--edge:rgba(168,122,18,.28)}
-body{background:var(--bg)}
-/* Living background: slow gold aurora + fine grain */
-.aura{position:fixed;inset:-20vmax;z-index:-2;pointer-events:none;filter:blur(60px) saturate(1.3);opacity:.85}
-.aura i{position:absolute;border-radius:50%;mix-blend-mode:screen;animation:drift 26s ease-in-out infinite alternate}
-.aura i:nth-child(1){width:60vmax;height:60vmax;left:5%;top:-5%;background:radial-gradient(circle,rgba(240,201,106,.55),transparent 65%)}
-.aura i:nth-child(2){width:50vmax;height:50vmax;right:0;top:30%;background:radial-gradient(circle,rgba(212,120,63,.42),transparent 65%);animation-duration:32s;animation-delay:-8s}
-.aura i:nth-child(3){width:55vmax;height:55vmax;left:20%;bottom:-10%;background:radial-gradient(circle,rgba(150,110,40,.45),transparent 65%);animation-duration:38s;animation-delay:-15s}
-html[data-theme="light"] .aura{opacity:.35}html[data-theme="light"] .aura i{mix-blend-mode:multiply}
-@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(8vmax,6vmax) scale(1.15)}100%{transform:translate(-6vmax,10vmax) scale(.95)}}
-.grain{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-/* Glass cards with a gold edge and a light that follows your finger */
-.card,.st-group{position:relative;background:var(--glass)!important;-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3);border:1px solid var(--edge)!important;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 10px 30px rgba(0,0,0,.28)!important;overflow:hidden;transition:transform .35s var(--ease),box-shadow .35s}
-.card::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,-40%),rgba(var(--glowc),.18),transparent 60%);opacity:0;transition:opacity .4s}
-.card.lit::before{opacity:1}
-.card:active{transform:scale(.985)}
-.hero{background:radial-gradient(120% 140% at 100% 0%,rgba(212,167,63,.32),transparent 60%),var(--glass)!important;border-color:rgba(240,201,106,.55)!important}
-.hero::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;background:conic-gradient(from var(--ang,0deg),transparent 0 70%,rgba(240,201,106,.9) 80%,transparent 90%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:orbit 6s linear infinite}
-@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes orbit{to{--ang:360deg}}
-.top h1{background:linear-gradient(100deg,var(--fg) 30%,var(--gold2) 50%,var(--fg) 70%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:sheen 7s ease-in-out infinite}
-@keyframes sheen{0%,60%{background-position:100% 0}100%{background-position:-50% 0}}
-/* Buttons: light sweep and a ripple where you tap */
-.btn,.abtn.pri,.send{position:relative;overflow:hidden;box-shadow:0 6px 20px rgba(var(--glowc),.35)}
-.btn::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:sweep 3.6s ease-in-out infinite}
-@keyframes sweep{0%,70%{left:-60%}100%{left:130%}}
-.rip{position:absolute;border-radius:50%;pointer-events:none;background:rgba(255,255,255,.45);transform:scale(0);animation:rip .6s ease-out forwards}
-@keyframes rip{to{transform:scale(4);opacity:0}}
-.btn.ok-anim{animation:okp .7s var(--spring)}
-@keyframes okp{30%{transform:scale(1.06);filter:brightness(1.2)}}
-/* Floating dock: glass pill with a gold light that slides to the current tab */
-.nav{left:12px;right:12px;bottom:calc(10px + var(--safe-b));padding:6px;border-radius:24px;border:1px solid var(--edge);background:var(--glass2);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 12px 34px rgba(0,0,0,.45)}
-.nav .dock-pill{position:absolute;top:6px;bottom:6px;left:0;width:0;border-radius:18px;background:radial-gradient(80% 120% at 50% 0%,rgba(240,201,106,.35),rgba(212,167,63,.12));border:1px solid rgba(240,201,106,.35);transition:transform .45s var(--spring),width .45s var(--spring);z-index:0}
-.nav button{z-index:1}
-.nav button[aria-current="page"] svg{animation:hop .5s var(--spring);filter:drop-shadow(0 0 6px rgba(240,201,106,.7))}
-@keyframes hop{40%{transform:translateY(-5px) scale(1.15)}}
-body{padding-bottom:calc(100px + var(--safe-b))}
-.composer{bottom:calc(92px + var(--safe-b));background:transparent}
-.composer textarea{background:var(--glass2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-/* Segmented controls with a sliding gold thumb (Add tabs, Fast/Smart/Best, filters) */
-.tabs,.mode{position:relative;background:var(--glass2)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--edge)!important;border-radius:16px!important}
-.tabs .thumb,.mode .thumb{position:absolute;top:4px;bottom:4px;left:0;border-radius:12px;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 4px 16px rgba(var(--glowc),.45);transition:transform .45s var(--spring),width .45s var(--spring);z-index:0}
-.tabs button,.mode button{position:relative;z-index:1;transition:color .25s}
-.tabs button[aria-selected="true"],.mode button[aria-selected="true"]{background:none!important;color:#1b1408!important;font-weight:700}
-.tabs .ti{display:block;font-size:18px;line-height:1;margin-bottom:3px;transition:transform .4s var(--spring)}
-.tabs button[aria-selected="true"] .ti{transform:scale(1.2) rotate(-6deg)}
-.seg{padding:4px 2px 6px}.seg button{transition:background .3s,color .3s,transform .2s var(--spring)}
-.seg button[aria-pressed="true"]{box-shadow:0 4px 14px rgba(var(--glowc),.4);transform:translateY(-1px)}
-/* Add screen: headline per form, chips and inputs with a glow */
-.addf{animation:formin .5s var(--ease) both}
-@keyframes formin{from{opacity:0;transform:translateY(14px) scale(.98);filter:blur(4px)}to{opacity:1;transform:none;filter:none}}
-.add-head{display:flex;align-items:center;gap:12px;margin:0 0 4px}
-.add-head .ai{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,rgba(240,201,106,.28),rgba(212,167,63,.08));border:1px solid var(--edge);box-shadow:0 0 22px rgba(var(--glowc),.25);animation:float 4s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-4px) rotate(3deg)}}
-.add-head b{display:block;font-size:19px;font-family:Georgia,serif;font-weight:400}.add-head small{color:var(--mut);font-size:13px}
-label{font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
-.chk,label.st-t,.st-row label{text-transform:none;letter-spacing:0;font-weight:400;font-size:14px}
-input,textarea{background:rgba(0,0,0,.22);border:1px solid var(--line);transition:border-color .25s,box-shadow .25s,background .25s}
-html[data-theme="light"] input,html[data-theme="light"] textarea{background:rgba(255,255,255,.7)}
-input:focus,textarea:focus{outline:0!important;border-color:var(--gold)!important;box-shadow:0 0 0 4px rgba(var(--glowc),.18),0 0 24px rgba(var(--glowc),.2)}
-input[type=date],input[type=datetime-local]{min-height:48px;color-scheme:dark}
-html[data-theme="light"] input[type=date],html[data-theme="light"] input[type=datetime-local]{color-scheme:light}
-.qchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:-2px}
-.qchips button{font:inherit;font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;border:1px solid var(--edge);background:rgba(var(--glowc),.08);color:var(--gold2);cursor:pointer;transition:transform .2s var(--spring),background .2s}
-.qchips button:active{transform:scale(.9)}
-html[data-theme="light"] .qchips button{color:var(--gold)}.qchips button.on{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1408;border-color:transparent}
-.msg.ok{animation:pop2 .6s var(--spring)}@keyframes pop2{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
-/* Custom picker: a glass button that opens a sheet of choices */
-select.enh{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important}
-.pick{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;font:inherit;font-size:16px;text-transform:none;letter-spacing:0;font-weight:500;color:var(--fg);background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;transition:border-color .25s,box-shadow .25s,transform .2s var(--spring)}
-html[data-theme="light"] .pick{background:rgba(255,255,255,.7)}
-.pick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pick::after{content:"";flex:none;width:9px;height:9px;border-right:2px solid var(--gold2);border-bottom:2px solid var(--gold2);transform:translateY(-3px) rotate(45deg);transition:transform .3s var(--spring)}
-.pick:active{transform:scale(.97)}.pick.open{border-color:var(--gold);box-shadow:0 0 0 4px rgba(var(--glowc),.18)}.pick.open::after{transform:translateY(2px) rotate(225deg)}
-.pick.small{width:auto;font-size:12px;padding:4px 10px;border-radius:999px;gap:6px}.pick.small::after{width:6px;height:6px}
-.sheet-bg{position:fixed;inset:0;z-index:80;background:rgba(8,6,3,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;transition:opacity .3s}
-.sheet-bg.on{opacity:1}
-.sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + var(--safe-b));z-index:81;max-height:70vh;overflow:auto;border-radius:24px;padding:10px 10px 12px;background:var(--glass2);-webkit-backdrop-filter:blur(26px) saturate(1.4);backdrop-filter:blur(26px) saturate(1.4);border:1px solid var(--edge);box-shadow:0 -10px 40px rgba(0,0,0,.5);transform:translateY(110%);transition:transform .5s var(--spring)}
-.sheet.on{transform:none}
-.sheet h4{margin:4px 8px 10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold2);display:flex;justify-content:space-between;align-items:center}
-.sheet h4::before{content:"";position:absolute;left:50%;top:6px;width:40px;height:4px;margin-left:-20px;border-radius:9px;background:var(--line)}
-.sheet .opt{display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;font-size:16px;color:var(--fg);background:none;border:0;border-radius:14px;padding:14px 14px;cursor:pointer;text-align:left;opacity:0;transform:translateY(12px);animation:optin .45s var(--spring) forwards}
-.sheet .opt:active{background:rgba(var(--glowc),.12)}
-.sheet .opt.sel{background:linear-gradient(135deg,rgba(240,201,106,.22),rgba(212,167,63,.08));font-weight:600}
-.sheet .opt.sel::after{content:"✓";color:var(--gold2);font-weight:700;animation:pop2 .5s var(--spring)}
-@keyframes optin{to{opacity:1;transform:none}}
-/* Lists and numbers */
-.list li{transition:background .3s}.list li:active{background:rgba(var(--glowc),.06)}
-.tick{box-shadow:0 0 0 0 rgba(var(--glowc),.5)}.tick.done{animation:tickp .6s var(--spring)}
-@keyframes tickp{0%{box-shadow:0 0 0 0 rgba(92,194,138,.6)}100%{box-shadow:0 0 0 14px rgba(92,194,138,0)}}
-.big{text-shadow:0 0 24px rgba(var(--glowc),.35)}
-.sec{text-shadow:0 0 12px rgba(var(--glowc),.4)}
-.bub.ai{background:var(--glass2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-color:var(--edge)}
-.bub.me{box-shadow:0 6px 18px rgba(var(--glowc),.3)}
-.view.on{animation:viewin .55s var(--ease)}
-@keyframes viewin{from{opacity:0;filter:blur(6px);transform:translateY(10px) scale(.99)}to{opacity:1;filter:none;transform:none}}
-@media (prefers-reduced-motion:reduce){.aura i,.hero::after,.top h1,.btn::after,.add-head .ai{animation:none!important}}
-</style>
 <div class="aura" aria-hidden="true"><i></i><i></i><i></i></div><div class="grain" aria-hidden="true"></div>
 <script>
 /* JCOS Glow UI behaviours. Runs after the app script; only adds effects and the picker. */
@@ -2464,49 +2724,6 @@ html[data-theme="light"] .pick{background:rgba(255,255,255,.7)}
   setTimeout(function () { countUp(q('.view.on')); }, 300);
 })();
 </script>
-<style id="add-ui">
-/* ===== Add screen, calm version: four tiles, each opens its own form in a sheet ===== */
-#v-add .tabs,#v-add>.card{display:none!important}
-.add-hi{margin:6px 2px 16px}.add-hi h2{font-family:Georgia,serif;font-weight:400;font-size:30px;line-height:1.15}.add-hi p{margin:6px 0 0;color:var(--mut);font-size:14px}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.tile{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:14px;min-height:150px;padding:18px 16px;border-radius:22px;border:1px solid var(--edge);background:var(--glass);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--fg);font:inherit;text-align:left;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:transform .35s var(--spring),box-shadow .35s;animation:tilein .6s var(--spring) both}
-.tile:nth-child(2){animation-delay:.07s}.tile:nth-child(3){animation-delay:.14s}.tile:nth-child(4){animation-delay:.21s}
-@keyframes tilein{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
-.tile:active{transform:scale(.95)}
-.tile::after{content:"";position:absolute;right:-30%;top:-40%;width:90%;height:90%;border-radius:50%;background:radial-gradient(circle,var(--tc),transparent 70%);opacity:.35;transition:opacity .3s}
-.tile .ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:24px;font-weight:700;color:#1b1408;background:linear-gradient(135deg,var(--gold2),var(--gold));box-shadow:0 6px 18px rgba(var(--glowc),.4)}
-.tile b{display:block;font-size:17px;font-weight:650}.tile small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px;line-height:1.35}
-.tile.t-pay{--tc:rgba(92,194,138,.9)}.tile.t-post{--tc:rgba(232,115,95,.9)}.tile.t-task{--tc:rgba(240,201,106,.9)}.tile.t-rem{--tc:rgba(120,150,255,.8)}
-.add-up{margin-top:22px}.add-up .card{margin:0}
-/* Sheet */
-.fsheet-bg{position:fixed;inset:0;z-index:70;background:rgba(8,6,3,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .35s}
-.fsheet-bg.on{opacity:1}
-.fsheet{position:fixed;left:0;right:0;bottom:0;z-index:71;max-height:92vh;overflow:auto;padding:12px 18px calc(22px + var(--safe-b));border-radius:28px 28px 0 0;background:var(--bg);border-top:1px solid var(--edge);box-shadow:0 -20px 60px rgba(0,0,0,.55);transform:translateY(105%);transition:transform .55s var(--spring)}
-.fsheet.on{transform:none}
-.fsheet .grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 14px}
-.fsheet .fh{display:flex;align-items:center;gap:12px;margin-bottom:18px}
-.fsheet .fh .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;font-weight:700;color:#1b1408;background:linear-gradient(135deg,var(--gold2),var(--gold))}
-.fsheet .fh b{flex:1;font-family:Georgia,serif;font-weight:400;font-size:24px}
-.fsheet .x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--fg);font-size:18px;cursor:pointer}
-.fsheet form{gap:16px;min-width:0}.fsheet *{max-width:100%}
-.fsheet .row2{grid-template-columns:1fr 1fr}
-/* The one field that matters, big */
-#f-pay .hero-amt{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 0 4px}
-#f-pay .hero-amt span{font-size:40px;color:var(--gold2);font-family:Georgia,serif}
-#f-pay .hero-amt input{width:7ch;min-width:0;flex:0 1 auto;font-size:46px;font-family:Georgia,serif;text-align:center;border:0!important;background:none!important;box-shadow:none!important;padding:0;font-variant-numeric:tabular-nums;color:var(--fg)}
-#f-task input[name=task],#f-post input[name=hook],#f-rem input[name=what]{font-size:20px;padding:16px}
-.qchips{justify-content:center}
-.moreopt{border:1px solid var(--line);border-radius:16px;padding:0 14px}
-.moreopt summary{list-style:none;cursor:pointer;padding:14px 0;font-size:14px;font-weight:600;color:var(--gold2);display:flex;justify-content:space-between}
-.moreopt summary::-webkit-details-marker{display:none}
-.moreopt summary::after{content:"+";font-size:18px;line-height:1;transition:transform .3s var(--spring)}
-.moreopt[open] summary::after{transform:rotate(45deg)}
-.moreopt .in{display:grid;gap:14px;padding-bottom:14px;animation:formin .4s var(--ease)}
-.fsheet .btn{padding:17px;font-size:17px;border-radius:16px}
-.toast{position:fixed;left:50%;bottom:calc(110px + var(--safe-b));z-index:90;transform:translate(-50%,30px);opacity:0;padding:12px 18px;border-radius:999px;background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1b1408;font-weight:700;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);transition:transform .5s var(--spring),opacity .3s;white-space:nowrap}
-.toast.on{transform:translate(-50%,0);opacity:1}
-body.mlocked .tile[data-money]{display:none}
-</style>
 <script>
 (function () {
   'use strict';
@@ -2600,116 +2817,8 @@ body.mlocked .tile[data-money]{display:none}
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 })();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style id="luxe">
-/* ===== Night luxe (B), chosen 23 Dec 2026: deep black, glowing gold, Syne headlines and numbers ===== */
-:root{--bg:#07060a;--panel:#141009;--panel2:#1c160d;--line:#3a2e1a;--fg:#fff6e2;--mut:#c9b98f;--gold:#ffb347;--gold2:#ffe3a0;--glowc:255,190,60;--glass:rgba(22,17,10,.72);--glass2:rgba(26,20,12,.86);--edge:rgba(255,200,90,.32);--navbg:rgba(10,8,5,.92);--topfade:rgba(7,6,10,0)}
-html[data-theme="light"]{--glowc:200,130,20}
-body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-html:not([data-theme="light"]) body{background:#07060a}
-.top h1,.serif,.add-hi h2,.fsheet .fh b,.st-h,.add-head b{font-family:Syne,Inter,sans-serif!important;font-weight:800!important;letter-spacing:-.4px}
-.top h1{font-size:23px;white-space:nowrap;letter-spacing:-.6px!important;background:linear-gradient(100deg,var(--fg) 25%,var(--gold2) 45%,var(--gold) 55%,var(--fg) 75%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
-.big,.cd b,.wins b,#t-pct,.tile b,.k-num{font-family:Syne,Inter,sans-serif!important;font-weight:800!important}
-#t-pct{font-family:Syne,sans-serif!important}
-.big{font-size:46px;color:var(--gold2);text-shadow:0 0 24px rgba(var(--glowc),.6)}
-html[data-theme="light"] .big{color:var(--gold);text-shadow:none}
-.label,.sec,.slabel{letter-spacing:.18em}
-/* Aurora: warmer, stronger */
-.aura{opacity:1}
-.aura i:nth-child(1){background:radial-gradient(circle,rgba(255,190,60,.5),transparent 62%)}
-.aura i:nth-child(2){background:radial-gradient(circle,rgba(255,110,60,.32),transparent 62%)}
-.aura i:nth-child(3){background:radial-gradient(circle,rgba(255,160,40,.26),transparent 62%)}
-/* Cards: dark glass, gold hairline, soft inner light */
-.card,.st-group,.tile{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015)) ,var(--glass)!important;border-color:rgba(255,200,90,.2)!important;border-radius:24px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 40px rgba(0,0,0,.45)!important}
-/* Hero money card: tilted, glowing, with a light that sweeps across */
-.hero{background:linear-gradient(135deg,#2a1c06,#120c04)!important;border:1px solid rgba(255,200,90,.6)!important;box-shadow:0 0 44px rgba(var(--glowc),.28),inset 0 1px 0 rgba(255,255,255,.16)!important;transform:perspective(800px) rotateX(3deg) rotateY(-3deg);transition:transform .6s var(--spring)}
-html[data-theme="light"] .hero{background:linear-gradient(135deg,#fff3d6,#ffe2a6)!important}
-.hero:active{transform:perspective(800px) rotateX(0) rotateY(0) scale(.98)}
-.hero .sweep{position:absolute;top:0;left:0;width:40%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,230,160,.22),transparent);animation:luxsweep 3.8s ease-in-out infinite}
-@keyframes luxsweep{from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(330%) skewX(-20deg)}}
-.ring{filter:drop-shadow(0 0 14px rgba(var(--glowc),.65))}
-.bar{background:rgba(255,255,255,.1);height:9px}
-.bar i{background:linear-gradient(90deg,#ffe3a0,#ff9d2e)!important;box-shadow:0 0 14px #ffb347}
-/* The rally banner and "do now" style gold cards float gently */
-.rally{background:linear-gradient(160deg,#ffd27a,#ff9d2e);box-shadow:0 10px 30px rgba(var(--glowc),.35);border-radius:22px;animation:luxfloat 5s ease-in-out infinite}
-@keyframes luxfloat{50%{transform:translateY(-4px)}}
-/* Buttons and chips */
-.btn,.abtn.pri,.send,.bub.me,.seg button[aria-pressed="true"],.qchips button.on{background:linear-gradient(135deg,#ffe3a0,#ff9d2e)!important;color:#1a1002!important;box-shadow:0 0 22px rgba(var(--glowc),.45)!important}
-.tabs .thumb,.mode .thumb{background:linear-gradient(135deg,#ffe3a0,#ff9d2e);box-shadow:0 0 22px rgba(var(--glowc),.55)}
-.abtn,.chip,.chips button,.qchips button,.seg button{border-color:rgba(255,200,90,.25)}
-.cnt{background:rgba(var(--glowc),.2);color:var(--gold2);box-shadow:0 0 12px rgba(var(--glowc),.3)}
-.sec{color:var(--gold2);text-shadow:0 0 14px rgba(var(--glowc),.55)}
-.sec::after{background:linear-gradient(90deg,rgba(255,200,90,.6),transparent)}
-/* Dock: floating pill, glowing active tab, glowing + */
-.nav{border-radius:999px;left:14px;right:14px;bottom:calc(14px + var(--safe-b));background:rgba(12,9,5,.9);border-color:rgba(255,200,90,.35);box-shadow:0 14px 40px rgba(0,0,0,.7)}
-.nav .dock-pill{border-radius:999px;background:linear-gradient(135deg,#ffe3a0,#ff9d2e);border:0;box-shadow:0 0 22px rgba(var(--glowc),.6);top:7px;bottom:7px}
-.nav button[aria-current="page"]{color:#1a1002!important;font-weight:700}
-.nav button[aria-current="page"] svg{filter:none}
-.nav button[data-v="add"]:not([aria-current]) svg{color:var(--gold2);filter:drop-shadow(0 0 8px rgba(var(--glowc),.8))}
-/* Charts: bars grow and the best day glows */
-.wk rect[fill="#d4a73f"]{fill:url(#luxbar)}.wk rect{filter:drop-shadow(0 0 6px rgba(var(--glowc),.55))}
-#m-chart path,#k-week path{filter:drop-shadow(0 0 6px rgba(var(--glowc),.7))}
-/* Add tiles, sheets, chat */
-.tile .ic,.fsheet .fh .ic{background:linear-gradient(135deg,#ffe3a0,#ff9d2e);box-shadow:0 0 22px rgba(var(--glowc),.55)}
-.tile:nth-child(odd){animation:tilein .6s var(--spring) both,luxfloat 6s 1s ease-in-out infinite}
-.fsheet{background:linear-gradient(180deg,#140f08,#07060a);border-top-color:rgba(255,200,90,.45)}
-html[data-theme="light"] .fsheet{background:var(--bg)}
-#f-pay .hero-amt input,#f-pay .hero-amt span{font-family:Syne,sans-serif!important;font-weight:800;color:var(--gold2);text-shadow:0 0 22px rgba(var(--glowc),.5)}
-.bub.ai{border-color:rgba(255,200,90,.22)}
-input:focus,textarea:focus,.pick.open{box-shadow:0 0 0 4px rgba(var(--glowc),.2),0 0 26px rgba(var(--glowc),.3)!important}
-.add-hi h2{font-size:25px!important;line-height:1.15}.tile b{font-size:15px}#model-pick{overflow:visible}.composer textarea{resize:none}.fsheet .fh b{font-size:22px}
-@media (prefers-reduced-motion:reduce){.hero{transform:none}.hero .sweep,.rally,.tile{animation:none!important}}
-</style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="luxbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient></defs></svg>
 <script>(function(){var h=document.querySelector('.hero');if(h&&!h.querySelector('.sweep')){var s=document.createElement('i');s.className='sweep';s.setAttribute('aria-hidden','true');h.appendChild(s);}var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#07060a');})();</script>
-<style id="minimal">
-/* ===== Minimal pass (23 Dec 2026): B's look, less noise. Glow only on the hero, the main button and the current tab. ===== */
-.aura{opacity:.55}
-.grain{opacity:.04}
-/* Dock: icons only, a small gold dot under the current one */
-.nav{height:auto;padding:8px 10px calc(8px + 0px)}
-.nav button{font-size:0!important;gap:0;padding:12px 0}
-.nav button svg{width:24px;height:24px;stroke-width:1.6}
-.nav .dock-pill{display:none}
-.nav button[aria-current="page"]{color:var(--gold2)!important}
-.nav button[aria-current="page"]::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
-.nav button[aria-current="page"] svg{filter:drop-shadow(0 0 8px rgba(var(--glowc),.7))}
-.nav button[data-v="add"]:not([aria-current]) svg{filter:none;color:var(--mut)}
-.badge{font-size:10px!important}
-/* Calmer type: labels smaller and quieter, fewer capitals shouting */
-.label,.sec,.slabel{letter-spacing:.12em;font-size:11px}
-.sec{text-shadow:none;margin-top:26px}
-.cnt{box-shadow:none}
-/* Cards: no shadow stack, a single hairline */
-.card,.st-group,.tile{box-shadow:none!important;border-color:rgba(255,200,90,.12)!important;background:rgba(255,255,255,.025)!important}
-.card::before{display:none}
-.hero{box-shadow:0 0 40px rgba(var(--glowc),.2)!important;border-color:rgba(255,200,90,.45)!important;background:linear-gradient(135deg,#21170a,#0e0a05)!important}
-html[data-theme="light"] .card,html[data-theme="light"] .tile{background:#fffcf6!important}
-html[data-theme="light"] .hero{background:linear-gradient(135deg,#fff3d6,#ffe2a6)!important}
-.rally{animation:none;box-shadow:none;background:none;color:var(--gold2);border:1px solid rgba(255,200,90,.3);font-weight:600}
-.rally b{color:var(--gold2)}
-html[data-theme="light"] .rally,html[data-theme="light"] .rally b{color:var(--gold)}
-/* Buttons: only the main one glows; the rest are quiet outlines */
-.abtn,.chips button,.qchips button,.seg button{background:none!important;box-shadow:none!important}
-.abtn.pri,.seg button[aria-pressed="true"],.qchips button.on{box-shadow:none!important}
-.btn,.send{box-shadow:0 0 22px rgba(var(--glowc),.35)!important}
-.btn::after{display:none}
-/* Add: plain line icons, one word each, no subtitles */
-.add-hi p{display:none}
-.add-hi h2{font-size:24px!important}
-.tiles{gap:10px}
-.tile{min-height:112px;padding:18px;gap:18px;animation:tilein .5s var(--spring) both!important}
-.tile::after,.tile small{display:none}
-.tile .ic{width:auto;height:auto;background:none!important;box-shadow:none!important;color:var(--gold2);font-size:0}
-.tile .ic svg,.fsheet .fh .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.tile b{font-size:16px!important;font-family:Inter,sans-serif!important;font-weight:600!important;letter-spacing:0}
-.fsheet .fh .ic{width:auto;height:auto;background:none;box-shadow:none;color:var(--gold2);font-size:0}
-/* Ask: no emoji on the model picker */
-#model-pick button{font-size:13px}
-/* Tabs on Ask: quieter thumb */
-.tabs .thumb,.mode .thumb{box-shadow:none}
-</style>
 <script>
 (function () {
   var I = {
@@ -2733,40 +2842,6 @@ html[data-theme="light"] .rally,html[data-theme="light"] .rally b{color:var(--go
   document.querySelectorAll('.nav button').forEach(function (b) { if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.textContent.trim()); });
 })();
 </script>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<style id="motion">
-/* ===== Motion pass (23 Dec 2026), after readymadeincome.vercel.app: gold edges back, a gold line runs round the card in focus,
-   cards rise in as you scroll, headings fill with gold, the rally rolls line by line, a progress line at the top ===== */
-@property --run{syntax:'<angle>';inherits:false;initial-value:0deg}
-.card,.st-group,.tile{border-color:rgba(255,200,90,.38)!important}
-html[data-theme="light"] .card,html[data-theme="light"] .tile{border-color:rgba(168,122,18,.35)!important}
-/* The running gold line */
-.card::after,.tile::after{content:"";display:block!important;position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity .5s;
-  background:conic-gradient(from var(--run),transparent 0 62%,rgba(255,227,160,.0) 66%,#ffe3a0 76%,#ff9d2e 82%,transparent 88%);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:run 3.2s linear infinite}
-.card.focus::after,.tile:active::after,.tile:hover::after{opacity:1}
-.card.focus{box-shadow:0 0 30px rgba(var(--glowc),.18)!important}
-@keyframes run{to{--run:360deg}}
-/* Rise in on scroll */
-.rv{opacity:0;transform:translateY(26px) scale(.985);filter:blur(6px);transition:opacity .7s var(--ease),transform .8s var(--spring),filter .7s var(--ease)}
-.rv.in{opacity:1;transform:none;filter:none}
-/* Headings fill with gold, letter by letter */
-.sec .fl span{opacity:.18;transition:opacity .5s,color .5s,text-shadow .5s}
-.sec.in .fl span{opacity:1;text-shadow:0 0 12px rgba(var(--glowc),.45)}
-/* Serif italic accent, as on the reference */
-.ital{font-family:"Instrument Serif",Georgia,serif!important;font-style:italic;font-weight:400!important;letter-spacing:0!important}
-.top h1 .ital{font-size:1.18em}
-/* Rally: rolls one line at a time */
-.rally{overflow:hidden}
-.rally .roll{display:block;height:1.5em;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
-.rally .roll i{display:block;font-style:normal;height:1.5em;line-height:1.5em;transition:transform .7s var(--spring)}
-.rally b{font-family:Syne,sans-serif;letter-spacing:.5px;margin-top:6px}
-/* Progress line along the top while you scroll */
-.prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:50;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#ffe3a0,#ff9d2e);box-shadow:0 0 10px #ffb347;pointer-events:none}
-/* Cards ease back slightly as they leave the top, like a stack */
-.card.away{transform:scale(.97);opacity:.6;transition:transform .4s,opacity .4s}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;filter:none}.card::after,.tile::after{animation:none}.sec .fl span{opacity:1}}
-</style>
 <script>
 (function () {
   'use strict';
@@ -2834,32 +2909,6 @@ html[data-theme="light"] .card,html[data-theme="light"] .tile{border-color:rgba(
   setTimeout(scan, 200);
 })();
 </script>
-<style id="motion2">
-/* ===== Motion pass 2: sections that really move ===== */
-/* Cards: scale and light up as they reach the middle of the screen, tilt under your finger */
-.view.on .card{transform-origin:50% 50%;transition:transform .25s ease-out,opacity .25s ease-out,box-shadow .5s;will-change:transform}
-.view.on .card.in{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) scale(var(--s,1));opacity:var(--o,1)}
-.view.on .card.hero.in{transform:perspective(900px) rotateX(calc(3deg + var(--rx,0deg))) rotateY(calc(-3deg + var(--ry,0deg))) scale(var(--s,1))}
-/* Entrance: each card flips up from below, one after another, every time a screen opens */
-.rv:not(.in){opacity:0!important;transform:perspective(900px) rotateX(32deg) translateY(80px) scale(.88)!important;filter:blur(8px)}
-.rv.in{animation:flipin .9s cubic-bezier(.2,1.3,.4,1) both;animation-delay:var(--d,0ms)}
-@keyframes flipin{from{opacity:0;transform:perspective(900px) rotateX(32deg) translateY(80px) scale(.88);filter:blur(8px)}to{opacity:1;filter:none}}
-/* Inside a card, the lines arrive one by one */
-.card.in>*{animation:kid .7s var(--ease) both}
-.card.in>*:nth-child(1){animation-delay:calc(var(--d,0ms) + .15s)}.card.in>*:nth-child(2){animation-delay:calc(var(--d,0ms) + .25s)}.card.in>*:nth-child(3){animation-delay:calc(var(--d,0ms) + .35s)}.card.in>*:nth-child(n+4){animation-delay:calc(var(--d,0ms) + .45s)}
-@keyframes kid{from{opacity:0;transform:translateY(12px)}}
-/* Focus: a bright gold comet runs round the card, with a glow behind it */
-/* Section headings: slide in, and the gold rule draws across */
-.sec{transform:translateX(-24px);opacity:.2;transition:transform .7s var(--spring),opacity .5s}
-.sec.in{transform:none;opacity:1}
-.sec::after{transform:scaleX(0);transform-origin:left;transition:transform 1.1s var(--ease) .2s}
-.sec.in::after{transform:scaleX(1)}
-/* Switching screens: the old one blurs away, the new one slides in */
-.view.on{animation:viewswap .6s cubic-bezier(.2,.9,.3,1) both}
-@keyframes viewswap{from{opacity:0;transform:translateX(30px) scale(.97);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
-.card.away{opacity:var(--o,1)!important}
-@media (prefers-reduced-motion:reduce){.view.on .card.in{transform:none;opacity:1}.rv:not(.in){opacity:1!important;transform:none!important;filter:none}.card.in>*,.rv.in,.view.on{animation:none}.sec{transform:none;opacity:1}}
-</style>
 <script>
 (function () {
   'use strict';
@@ -2903,29 +2952,6 @@ html[data-theme="light"] .card,html[data-theme="light"] .tile{border-color:rgba(
   document.addEventListener('pointerup', up, {passive: true}); document.addEventListener('pointercancel', up, {passive: true}); document.addEventListener('scroll', up, {passive: true});
 })();
 </script>
-<style id="motion3">
-/* ===== Motion pass 3: a different entrance and exit for each card ===== */
-.rv.in{animation-name:var(--in,flipin)!important;animation-duration:.85s!important;animation-timing-function:cubic-bezier(.2,1,.3,1)!important}
-.rv:not(.in){transform:none!important;filter:none}
-@keyframes inSwipeL{from{opacity:0;transform:translateX(-110%) rotate(-3deg)}to{opacity:1;transform:none}}
-@keyframes inSwipeR{from{opacity:0;transform:translateX(110%) rotate(3deg)}to{opacity:1;transform:none}}
-@keyframes inDissolve{from{opacity:0;filter:blur(18px) saturate(0);transform:scale(1.04)}to{opacity:1;filter:none;transform:none}}
-@keyframes inZoom{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.03)}100%{transform:none}}
-@keyframes inWipe{from{opacity:1;clip-path:inset(0 100% 0 0 round 24px)}to{opacity:1;clip-path:inset(0 0 0 0 round 24px)}}
-@keyframes inDrop{0%{opacity:0;transform:translateY(-60px)}60%{opacity:1;transform:translateY(8px)}100%{transform:none}}
-@keyframes inFlip{from{opacity:0;transform:perspective(900px) rotateY(-70deg);transform-origin:left center}to{opacity:1;transform:none}}
-@keyframes inUnfold{from{opacity:0;clip-path:inset(50% 0 50% 0 round 24px)}to{opacity:1;clip-path:inset(0 0 0 0 round 24px)}}
-/* Exits, played before the next screen comes in */
-.card.out{animation:var(--out,outDissolve) .32s cubic-bezier(.5,0,.8,.4) both!important}
-@keyframes outSwipeL{to{opacity:0;transform:translateX(-80%) rotate(-2deg)}}
-@keyframes outSwipeR{to{opacity:0;transform:translateX(80%) rotate(2deg)}}
-@keyframes outDissolve{to{opacity:0;filter:blur(14px);transform:scale(.97)}}
-@keyframes outZoom{to{opacity:0;transform:scale(.8)}}
-@keyframes outWipe{to{clip-path:inset(0 0 0 100% round 24px)}}
-@keyframes outSink{to{opacity:0;transform:translateY(60px)}}
-.view.on{animation:none}
-@media (prefers-reduced-motion:reduce){.rv.in,.card.out{animation:none!important}}
-</style>
 <script>
 (function () {
   'use strict';
@@ -2967,30 +2993,12 @@ html[data-theme="light"] .card,html[data-theme="light"] .tile{border-color:rgba(
   }, true);
 })();
 </script>
-<style id="ask-fix">
-/* Ask: the Chat now / Hand off a job / Talk bar stays put under the header, no motion */
-.mode{position:sticky!important;top:var(--headh,72px)!important;z-index:7!important;animation:none!important;transform:none!important;background:rgba(10,8,5,.94)!important;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
-html[data-theme="light"] .mode{background:rgba(246,241,231,.95)!important}
-.mode .thumb{transition:transform .35s ease,width .35s ease}
-/* Your chat messages: same dark bubble as the replies, your words in an italic serif */
-.bub.me{background:var(--glass2)!important;color:var(--fg)!important;border:1px solid rgba(255,200,90,.22)!important;box-shadow:none!important;font-family:Inter,-apple-system,sans-serif!important;font-style:italic;font-size:15px;line-height:1.45;letter-spacing:0}
-.bub.me .done-chip{color:var(--ok);font-family:Inter,sans-serif;font-style:normal}
-#model-pick,#model-pick button{box-shadow:none!important;overflow:visible!important}
-</style>
 <script>
 (function () {
   function h() { var t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--headh', Math.round(t.getBoundingClientRect().height) + 'px'); }
   h(); addEventListener('resize', h); setTimeout(h, 600);
 })();
 </script>
-<style id="model-dd">
-/* Model choice lives in the message bar as a small drop-down, so it stays put with the box you type in */
-#model-pick{display:none!important}
-.composer{align-items:center}.composer textarea{min-width:0}
-.composer .mdl{flex:none;position:relative}
-.composer .mdl .pick{width:auto;min-height:48px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gold2);background:var(--glass2);border:1px solid rgba(255,200,90,.28);gap:6px;text-transform:none;letter-spacing:0}
-.composer .mdl .pick::after{width:6px;height:6px}
-</style>
 <script>
 (function () {
   var seg = document.getElementById('model-pick'), form = document.getElementById('f-chat'); if (!seg || !form) return;
@@ -3000,6 +3008,13 @@ html[data-theme="light"] .mode{background:rgba(246,241,231,.95)!important}
   var on = seg.querySelector('button[aria-pressed="true"]'); sel.value = on ? on.dataset.model : 'fast';
   sel.addEventListener('change', function () { var b = seg.querySelector('button[data-model="' + sel.value + '"]'); if (b) b.click(); });
   wrap.appendChild(sel); form.insertBefore(wrap, form.firstChild);
+})();
+</script>
+<script>
+/* Last script on the page: the screen is fully built, so show it. Cards start hidden and go straight into their entrance. */
+(function () {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('.view.on .card').forEach(function (c) { c.classList.add('rv'); });
+  document.documentElement.classList.remove('boot');
 })();
 </script>
 </body>
