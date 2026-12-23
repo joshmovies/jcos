@@ -625,6 +625,12 @@ html[data-theme="light"] .mode{background:rgba(246,241,231,.95)!important}
 .composer .mdl .pick{width:auto;min-height:48px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gold2);background:var(--glass2);border:1px solid rgba(255,200,90,.28);gap:6px;text-transform:none;letter-spacing:0}
 .composer .mdl .pick::after{width:6px;height:6px}
 </style>
+<style id="hero-fit">
+/* Money goal: smaller percentage ring, and the amount sizes itself (--n = characters) so the two never touch */
+.ring{width:62px;height:62px}
+.hero-row .hero-main{container-type:inline-size}
+#t-earned{white-space:nowrap;font-size:min(40px,calc(100cqw / (var(--n,8) * .96)))}
+</style>
 <!-- ALL styles belong here in the head. A style block further down the page makes the old look flash on opening. -->
 <style id="boot">
 html{background:#07060a}html[data-theme="light"]{background:#f6f1e7}
@@ -672,8 +678,7 @@ document.documentElement.classList.add('boot');setTimeout(function(){document.do
         <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0c96a"/><stop offset="1" stop-color="#b8902f"/></linearGradient></defs>
         <circle cx="50" cy="50" r="44" fill="none" stroke="var(--line)" style="stroke:var(--line)" stroke-width="9"/>
         <circle class="arc" id="t-arc" cx="50" cy="50" r="44" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="276.46" stroke-dashoffset="276.46"/>
-        <text x="50" y="47" text-anchor="middle" dominant-baseline="central" font-size="22" font-family="Georgia,serif" style="fill:var(--fg)" id="t-pct">0%</text>
-        <text x="50" y="66" text-anchor="middle" font-size="9" style="fill:var(--mut)">of target</text>
+        <text x="50" y="51" text-anchor="middle" dominant-baseline="central" font-size="19" font-family="Georgia,serif" style="fill:var(--fg)" id="t-pct">0%</text>
       </svg></div>
       <div class="bar"><i id="t-bar"></i></div>
       <p class="sub">Need <b id="t-perday">—</b> a day · <b id="t-days">—</b> days left</p>
@@ -1067,10 +1072,10 @@ document.documentElement.classList.add('boot');setTimeout(function(){document.do
   var isDate = function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s)); };
   var when = function (iso) { var d = new Date(iso); return isNaN(d) ? String(iso || '') : d.toLocaleString('en-GB', {timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}); };
   function countUp(node, target, fmt) {
-    target = Number(target) || 0; var from = Number(node.dataset.v || 0); node.dataset.v = target;
+    target = Number(target) || 0; var from = Number(node.dataset.v || 0), run = node._run = (node._run || 0) + 1; node.dataset.v = target; node._busy = false; // the newest run owns the number
     if (from === target || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) { node.textContent = fmt(target); return; }
-    var t0 = performance.now(), dur = 1200;
-    (function step(now) { var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); node.textContent = fmt(from + (target - from) * e); if (p < 1) requestAnimationFrame(step); })(t0);
+    var t0 = performance.now(), dur = 1200; node._busy = true;
+    (function step(now) { if (node._run !== run) return; var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); node.textContent = fmt(from + (target - from) * e); if (p < 1) requestAnimationFrame(step); else node._busy = false; })(t0);
   }
   var int = function (n) { return String(Math.round(n)); };
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -1288,7 +1293,7 @@ document.documentElement.classList.add('boot');setTimeout(function(){document.do
     applyTarget();
     var today = lagos(), S = D.summary || {};
     var earned = D.income.filter(function (r) { return String(r.Date) >= FROM; }).reduce(function (s, r) { return s + (Number(r['Amount (₦)']) || 0); }, 0);
-    countUp($('t-earned'), earned, naira);
+    $('t-earned').style.setProperty('--n', naira(earned).length); countUp($('t-earned'), earned, naira);
     var pct = Math.min(100, earned / GOAL * 100);
     requestAnimationFrame(function () { $('t-bar').style.width = pct + '%'; $('t-arc').setAttribute('stroke-dashoffset', 276.46 * (1 - pct / 100)); });
     countUp($('t-pct'), pct, function (n) { return Math.round(n) + '%'; });
@@ -2708,10 +2713,11 @@ document.documentElement.classList.add('boot');setTimeout(function(){document.do
   function countUp(root) {
     if (reduce) return;
     qa('.big, .wins b, .cd b', root).forEach(function (n) {
-      var txt = n.textContent, m = /^([^\d-]*)(-?[\d,]+)(.*)$/.exec(txt); if (!m || n._counting) return;
+      var txt = n.textContent, m = /^([^\d-]*)(-?[\d,]+)(.*)$/.exec(txt); if (!m || n._counting || n._busy) return; // _busy: the app is still counting it up, so its text is not final yet
       var to = Number(m[2].replace(/,/g, '')); if (!isFinite(to) || Math.abs(to) < 2) return;
-      n._counting = true; var t0 = performance.now(), dur = 900, comma = m[2].indexOf(',') >= 0;
+      n._counting = true; var run = n._run, t0 = performance.now(), dur = 900, comma = m[2].indexOf(',') >= 0;
       (function step(t) {
+        if (n._run !== run) { n._counting = false; return; } // a new figure arrived
         var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = Math.round(to * e);
         n.textContent = m[1] + (comma ? v.toLocaleString('en-GB') : v) + m[3];
         if (k < 1) requestAnimationFrame(step); else { n.textContent = txt; n._counting = false; }
