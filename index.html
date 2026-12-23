@@ -2733,5 +2733,106 @@ html[data-theme="light"] .rally,html[data-theme="light"] .rally b{color:var(--go
   document.querySelectorAll('.nav button').forEach(function (b) { if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.textContent.trim()); });
 })();
 </script>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style id="motion">
+/* ===== Motion pass (23 Dec 2026), after readymadeincome.vercel.app: gold edges back, a gold line runs round the card in focus,
+   cards rise in as you scroll, headings fill with gold, the rally rolls line by line, a progress line at the top ===== */
+@property --run{syntax:'<angle>';inherits:false;initial-value:0deg}
+.card,.st-group,.tile{border-color:rgba(255,200,90,.38)!important}
+html[data-theme="light"] .card,html[data-theme="light"] .tile{border-color:rgba(168,122,18,.35)!important}
+/* The running gold line */
+.card::after,.tile::after{content:"";display:block!important;position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;pointer-events:none;opacity:0;transition:opacity .5s;
+  background:conic-gradient(from var(--run),transparent 0 62%,rgba(255,227,160,.0) 66%,#ffe3a0 76%,#ff9d2e 82%,transparent 88%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:run 3.2s linear infinite}
+.card.focus::after,.tile:active::after,.tile:hover::after{opacity:1}
+.card.focus{box-shadow:0 0 30px rgba(var(--glowc),.18)!important}
+@keyframes run{to{--run:360deg}}
+/* Rise in on scroll */
+.rv{opacity:0;transform:translateY(26px) scale(.985);filter:blur(6px);transition:opacity .7s var(--ease),transform .8s var(--spring),filter .7s var(--ease)}
+.rv.in{opacity:1;transform:none;filter:none}
+/* Headings fill with gold, letter by letter */
+.sec .fl span{opacity:.18;transition:opacity .5s,color .5s,text-shadow .5s}
+.sec.in .fl span{opacity:1;text-shadow:0 0 12px rgba(var(--glowc),.45)}
+/* Serif italic accent, as on the reference */
+.ital{font-family:"Instrument Serif",Georgia,serif!important;font-style:italic;font-weight:400!important;letter-spacing:0!important}
+.top h1 .ital{font-size:1.18em}
+/* Rally: rolls one line at a time */
+.rally{overflow:hidden}
+.rally .roll{display:block;height:1.5em;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent);mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+.rally .roll i{display:block;font-style:normal;height:1.5em;line-height:1.5em;transition:transform .7s var(--spring)}
+.rally b{font-family:Syne,sans-serif;letter-spacing:.5px;margin-top:6px}
+/* Progress line along the top while you scroll */
+.prog{position:fixed;left:0;top:0;height:2px;width:100%;z-index:50;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#ffe3a0,#ff9d2e);box-shadow:0 0 10px #ffb347;pointer-events:none}
+/* Cards ease back slightly as they leave the top, like a stack */
+.card.away{transform:scale(.97);opacity:.6;transition:transform .4s,opacity .4s}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;filter:none}.card::after,.tile::after{animation:none}.sec .fl span{opacity:1}}
+</style>
+<script>
+(function () {
+  'use strict';
+  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Serif accent on the title
+  var h1 = document.querySelector('.top h1');
+  if (h1 && /Staff$/.test(h1.textContent) && !h1.querySelector('.ital')) h1.innerHTML = 'Chief of <span class="ital">Staff</span>';
+  var ah = document.querySelector('.add-hi h2'); if (ah && ah.textContent === 'Add') ah.innerHTML = 'Add <span class="ital">something</span>';
+  // Progress line
+  var pg = document.createElement('i'); pg.className = 'prog'; pg.setAttribute('aria-hidden', 'true'); document.body.appendChild(pg);
+  function prog() { var h = document.documentElement.scrollHeight - innerHeight; pg.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, scrollY / h) : 0) + ')'; }
+  addEventListener('scroll', prog, {passive: true}); prog();
+  // Headings: split into letters once
+  function letters(sec) {
+    if (sec.querySelector('.fl')) return;
+    var t = sec.firstChild && sec.firstChild.nodeType === 3 ? sec.firstChild : null; if (!t) return;
+    var w = document.createElement('span'); w.className = 'fl';
+    String(t.textContent).split('').forEach(function (c, i) { var s = document.createElement('span'); s.textContent = c; s.style.transitionDelay = (i * 35) + 'ms'; w.appendChild(s); });
+    sec.replaceChild(w, t);
+  }
+  // Rally: roll the phrases
+  var r = document.querySelector('.rally');
+  if (r && !r.querySelector('.roll')) {
+    var b = r.querySelector('b'), txt = (r.firstChild && r.firstChild.nodeType === 3) ? r.firstChild.textContent : '';
+    var parts = txt.split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+    if (parts.length > 1) {
+      var roll = document.createElement('span'); roll.className = 'roll';
+      parts.forEach(function (p) { var i = document.createElement('i'); i.textContent = p; roll.appendChild(i); });
+      r.firstChild.remove(); r.insertBefore(roll, b);
+      var k = 0; if (!reduce) setInterval(function () { k = (k + 1) % parts.length; roll.querySelectorAll('i').forEach(function (i) { i.style.transform = 'translateY(' + (-100 * k) + '%)'; }); }, 2200);
+    }
+  }
+  // Reveal on scroll, focus the card nearest the middle of the screen
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold: .12}) : null;
+  function scan() {
+    document.querySelectorAll('.view.on .card:not(.rvd), .view.on .sec:not(.rvd), .view.on .rally:not(.rvd)').forEach(function (el, i) {
+      el.classList.add('rvd');
+      if (el.classList.contains('sec')) letters(el);
+      if (reduce || !io) { el.classList.add('in'); return; }
+      if (!el.classList.contains('sec')) el.classList.add('rv');
+      el.style.transitionDelay = Math.min(i, 6) * 60 + 'ms';
+      io.observe(el);
+    });
+    focus();
+  }
+  var ft = 0;
+  function focus() {
+    cancelAnimationFrame(ft);
+    ft = requestAnimationFrame(function () {
+      var mid = innerHeight * .42, best = null, bd = 1e9;
+      document.querySelectorAll('.view.on .card').forEach(function (c) {
+        if (c.offsetParent === null) return;
+        var b = c.getBoundingClientRect(); c.classList.toggle('away', b.bottom < 90 && b.top < 0);
+        var d = Math.abs((b.top + Math.min(b.height, innerHeight) / 2) - mid);
+        if (b.bottom > 80 && b.top < innerHeight - 90 && d < bd) { bd = d; best = c; }
+      });
+      document.querySelectorAll('.card.focus').forEach(function (c) { if (c !== best) c.classList.remove('focus'); });
+      if (best) best.classList.add('focus');
+    });
+  }
+  addEventListener('scroll', focus, {passive: true});
+  new MutationObserver(function () { scan(); }).observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'hidden']});
+  setTimeout(scan, 200);
+})();
+</script>
 </body>
 </html>
