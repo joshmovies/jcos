@@ -395,7 +395,7 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
         <button type="button" data-model="fast" aria-pressed="true">⚡ Fast</button><button type="button" data-model="smart" aria-pressed="false">🧠 Smart</button><button type="button" data-model="best" aria-pressed="false">🏆 Best</button>
       </div>
       <form class="composer" id="f-chat">
-        <textarea name="text" rows="1" placeholder="Message your Chief of Staff"></textarea>
+        <textarea name="text" rows="1" placeholder="Ask anything"></textarea>
         <button class="mic" type="button" id="mic" aria-label="Talk"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button class="send" type="submit" aria-label="Send">➤</button>
       </form>
@@ -2973,7 +2973,7 @@ html[data-theme="light"] .card,html[data-theme="light"] .tile{border-color:rgba(
 html[data-theme="light"] .mode{background:rgba(246,241,231,.95)!important}
 .mode .thumb{transition:transform .35s ease,width .35s ease}
 /* Your chat messages: same dark bubble as the replies, your words in an italic serif */
-.bub.me{background:var(--glass2)!important;color:var(--fg)!important;border:1px solid rgba(255,200,90,.22)!important;box-shadow:none!important;font-family:"Instrument Serif",Georgia,serif!important;font-style:italic;font-size:19px;line-height:1.35;letter-spacing:.1px}
+.bub.me{background:var(--glass2)!important;color:var(--fg)!important;border:1px solid rgba(255,200,90,.22)!important;box-shadow:none!important;font-family:Inter,-apple-system,sans-serif!important;font-style:italic;font-size:15px;line-height:1.45;letter-spacing:0}
 .bub.me .done-chip{color:var(--ok);font-family:Inter,sans-serif;font-style:normal}
 #model-pick,#model-pick button{box-shadow:none!important;overflow:visible!important}
 </style>
@@ -2981,6 +2981,25 @@ html[data-theme="light"] .mode{background:rgba(246,241,231,.95)!important}
 (function () {
   function h() { var t = document.querySelector('.top'); if (t) document.documentElement.style.setProperty('--headh', Math.round(t.getBoundingClientRect().height) + 'px'); }
   h(); addEventListener('resize', h); setTimeout(h, 600);
+})();
+</script>
+<style id="model-dd">
+/* Model choice lives in the message bar as a small drop-down, so it stays put with the box you type in */
+#model-pick{display:none!important}
+.composer{align-items:center}.composer textarea{min-width:0;white-space:nowrap;overflow:hidden}
+.composer .mdl{flex:none;position:relative}
+.composer .mdl .pick{width:auto;min-height:48px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--gold2);background:var(--glass2);border:1px solid rgba(255,200,90,.28);gap:6px;text-transform:none;letter-spacing:0}
+.composer .mdl .pick::after{width:6px;height:6px}
+</style>
+<script>
+(function () {
+  var seg = document.getElementById('model-pick'), form = document.getElementById('f-chat'); if (!seg || !form) return;
+  var wrap = document.createElement('span'); wrap.className = 'mdl';
+  var sel = document.createElement('select'); sel.setAttribute('aria-label', 'Which model answers');
+  [['fast', 'Fast'], ['smart', 'Smart'], ['best', 'Best']].forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op); });
+  var on = seg.querySelector('button[aria-pressed="true"]'); sel.value = on ? on.dataset.model : 'fast';
+  sel.addEventListener('change', function () { var b = seg.querySelector('button[data-model="' + sel.value + '"]'); if (b) b.click(); });
+  wrap.appendChild(sel); form.insertBefore(wrap, form.firstChild);
 })();
 </script>
 </body>
