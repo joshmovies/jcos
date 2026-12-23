@@ -2193,7 +2193,15 @@ input.sw:checked{background:var(--gold)}input.sw:checked::after{transform:transl
   tick();
   if (cfg.url && cfg.key) start(); else { $('refresh').hidden = true; show('setup'); }
   window.addEventListener('resize', function () { if (D) chart(); });
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if ('serviceWorker' in navigator) {
+    // New versions: check each time the app comes back to the screen, and reload once the new one takes over.
+    var hadCtl = !!navigator.serviceWorker.controller, reloaded = false;
+    navigator.serviceWorker.register('sw.js', {updateViaCache: 'none'}).then(function (reg) {
+      reg.update().catch(function () {});
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') reg.update().catch(function () {}); });
+    }).catch(function () {});
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (hadCtl && !reloaded) { reloaded = true; location.reload(); } });
+  }
 })();
 </script>
 <style id="glow-ui">
