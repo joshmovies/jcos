@@ -2520,7 +2520,7 @@ body.mlocked .tile[data-money]{display:none}
   ];
   // Greeting, tiles, and the reminders list on the main screen.
   var hi = document.createElement('div'); hi.className = 'add-hi';
-  hi.innerHTML = '<h2>What are we adding?</h2><p>Log it in seconds. Extra details sit under More options.</p>';
+  hi.innerHTML = '<h2>Add</h2><p>Log it in seconds. Extra details sit under More options.</p>';
   var grid = document.createElement('div'); grid.className = 'tiles';
   T.forEach(function (t) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tile ' + t[1]; if (t[5]) b.setAttribute('data-money', '');
@@ -2663,5 +2663,75 @@ input:focus,textarea:focus,.pick.open{box-shadow:0 0 0 4px rgba(var(--glowc),.2)
 </style>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="luxbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient></defs></svg>
 <script>(function(){var h=document.querySelector('.hero');if(h&&!h.querySelector('.sweep')){var s=document.createElement('i');s.className='sweep';s.setAttribute('aria-hidden','true');h.appendChild(s);}var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#07060a');})();</script>
+<style id="minimal">
+/* ===== Minimal pass (23 Dec 2026): B's look, less noise. Glow only on the hero, the main button and the current tab. ===== */
+.aura{opacity:.55}
+.grain{opacity:.04}
+/* Dock: icons only, a small gold dot under the current one */
+.nav{height:auto;padding:8px 10px calc(8px + 0px)}
+.nav button{font-size:0!important;gap:0;padding:12px 0}
+.nav button svg{width:24px;height:24px;stroke-width:1.6}
+.nav .dock-pill{display:none}
+.nav button[aria-current="page"]{color:var(--gold2)!important}
+.nav button[aria-current="page"]::after{content:"";position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px var(--gold)}
+.nav button[aria-current="page"] svg{filter:drop-shadow(0 0 8px rgba(var(--glowc),.7))}
+.nav button[data-v="add"]:not([aria-current]) svg{filter:none;color:var(--mut)}
+.badge{font-size:10px!important}
+/* Calmer type: labels smaller and quieter, fewer capitals shouting */
+.label,.sec,.slabel{letter-spacing:.12em;font-size:11px}
+.sec{text-shadow:none;margin-top:26px}
+.cnt{box-shadow:none}
+/* Cards: no shadow stack, a single hairline */
+.card,.st-group,.tile{box-shadow:none!important;border-color:rgba(255,200,90,.12)!important;background:rgba(255,255,255,.025)!important}
+.card::before{display:none}
+.hero{box-shadow:0 0 40px rgba(var(--glowc),.2)!important;border-color:rgba(255,200,90,.45)!important;background:linear-gradient(135deg,#21170a,#0e0a05)!important}
+html[data-theme="light"] .card,html[data-theme="light"] .tile{background:#fffcf6!important}
+html[data-theme="light"] .hero{background:linear-gradient(135deg,#fff3d6,#ffe2a6)!important}
+.rally{animation:none;box-shadow:none;background:none;color:var(--gold2);border:1px solid rgba(255,200,90,.3);font-weight:600}
+.rally b{color:var(--gold2)}
+html[data-theme="light"] .rally,html[data-theme="light"] .rally b{color:var(--gold)}
+/* Buttons: only the main one glows; the rest are quiet outlines */
+.abtn,.chips button,.qchips button,.seg button{background:none!important;box-shadow:none!important}
+.abtn.pri,.seg button[aria-pressed="true"],.qchips button.on{box-shadow:none!important}
+.btn,.send{box-shadow:0 0 22px rgba(var(--glowc),.35)!important}
+.btn::after{display:none}
+/* Add: plain line icons, one word each, no subtitles */
+.add-hi p{display:none}
+.add-hi h2{font-size:24px!important}
+.tiles{gap:10px}
+.tile{min-height:112px;padding:18px;gap:18px;animation:tilein .5s var(--spring) both!important}
+.tile::after,.tile small{display:none}
+.tile .ic{width:auto;height:auto;background:none!important;box-shadow:none!important;color:var(--gold2);font-size:0}
+.tile .ic svg,.fsheet .fh .ic svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tile b{font-size:16px!important;font-family:Inter,sans-serif!important;font-weight:600!important;letter-spacing:0}
+.fsheet .fh .ic{width:auto;height:auto;background:none;box-shadow:none;color:var(--gold2);font-size:0}
+/* Ask: no emoji on the model picker */
+#model-pick button{font-size:13px}
+/* Tabs on Ask: quieter thumb */
+.tabs .thumb,.mode .thumb{box-shadow:none}
+</style>
+<script>
+(function () {
+  var I = {
+    pay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 20V4l12 16V4M3.5 10h17M3.5 14h17"/></svg>',
+    post: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4a1 1 0 0 0 1 1h2l6 4V5L7 9H5a1 1 0 0 0-1 1zM17 9a4 4 0 0 1 0 6"/></svg>',
+    task: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+    rem: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M5 3 2 6M19 3l3 3"/></svg>'
+  };
+  function swap(root) {
+    (root || document).querySelectorAll('.tile, .fsheet .fh').forEach(function (t) {
+      var ic = t.querySelector('.ic'); if (!ic || ic.querySelector('svg')) return;
+      var k = t.classList.contains('t-pay') || /Payment/.test(t.textContent) ? 'pay' : t.classList.contains('t-post') || /Post/.test(t.textContent) ? 'post' : t.classList.contains('t-task') || /Task/.test(t.textContent) ? 'task' : 'rem';
+      ic.innerHTML = I[k];
+    });
+  }
+  swap();
+  new MutationObserver(function () { swap(); }).observe(document.body, {childList: true});
+  // Model picker: words only
+  document.querySelectorAll('#model-pick button').forEach(function (b) { b.textContent = b.textContent.replace(/^[^A-Za-z]+/, ''); });
+  // Dock labels stay for screen readers
+  document.querySelectorAll('.nav button').forEach(function (b) { if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.textContent.trim()); });
+})();
+</script>
 </body>
 </html>
