@@ -2592,5 +2592,68 @@ body.mlocked .tile[data-money]{display:none}
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
 })();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style id="luxe">
+/* ===== Night luxe (B), chosen 23 Dec 2026: deep black, glowing gold, Syne headlines and numbers ===== */
+:root{--bg:#07060a;--panel:#141009;--panel2:#1c160d;--line:#3a2e1a;--fg:#fff6e2;--mut:#c9b98f;--gold:#ffb347;--gold2:#ffe3a0;--glowc:255,190,60;--glass:rgba(22,17,10,.72);--glass2:rgba(26,20,12,.86);--edge:rgba(255,200,90,.32);--navbg:rgba(10,8,5,.92);--topfade:rgba(7,6,10,0)}
+html[data-theme="light"]{--glowc:200,130,20}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html:not([data-theme="light"]) body{background:#07060a}
+.top h1,.serif,.add-hi h2,.fsheet .fh b,.st-h,.add-head b{font-family:Syne,Inter,sans-serif!important;font-weight:800!important;letter-spacing:-.4px}
+.top h1{font-size:23px;white-space:nowrap;letter-spacing:-.6px!important;background:linear-gradient(100deg,var(--fg) 25%,var(--gold2) 45%,var(--gold) 55%,var(--fg) 75%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent}
+.big,.cd b,.wins b,#t-pct,.tile b,.k-num{font-family:Syne,Inter,sans-serif!important;font-weight:800!important}
+#t-pct{font-family:Syne,sans-serif!important}
+.big{font-size:46px;color:var(--gold2);text-shadow:0 0 24px rgba(var(--glowc),.6)}
+html[data-theme="light"] .big{color:var(--gold);text-shadow:none}
+.label,.sec,.slabel{letter-spacing:.18em}
+/* Aurora: warmer, stronger */
+.aura{opacity:1}
+.aura i:nth-child(1){background:radial-gradient(circle,rgba(255,190,60,.5),transparent 62%)}
+.aura i:nth-child(2){background:radial-gradient(circle,rgba(255,110,60,.32),transparent 62%)}
+.aura i:nth-child(3){background:radial-gradient(circle,rgba(255,160,40,.26),transparent 62%)}
+/* Cards: dark glass, gold hairline, soft inner light */
+.card,.st-group,.tile{background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015)) ,var(--glass)!important;border-color:rgba(255,200,90,.2)!important;border-radius:24px!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 40px rgba(0,0,0,.45)!important}
+/* Hero money card: tilted, glowing, with a light that sweeps across */
+.hero{background:linear-gradient(135deg,#2a1c06,#120c04)!important;border:1px solid rgba(255,200,90,.6)!important;box-shadow:0 0 44px rgba(var(--glowc),.28),inset 0 1px 0 rgba(255,255,255,.16)!important;transform:perspective(800px) rotateX(3deg) rotateY(-3deg);transition:transform .6s var(--spring)}
+html[data-theme="light"] .hero{background:linear-gradient(135deg,#fff3d6,#ffe2a6)!important}
+.hero:active{transform:perspective(800px) rotateX(0) rotateY(0) scale(.98)}
+.hero .sweep{position:absolute;top:0;left:0;width:40%;height:100%;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,230,160,.22),transparent);animation:luxsweep 3.8s ease-in-out infinite}
+@keyframes luxsweep{from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(330%) skewX(-20deg)}}
+.ring{filter:drop-shadow(0 0 14px rgba(var(--glowc),.65))}
+.bar{background:rgba(255,255,255,.1);height:9px}
+.bar i{background:linear-gradient(90deg,#ffe3a0,#ff9d2e)!important;box-shadow:0 0 14px #ffb347}
+/* The rally banner and "do now" style gold cards float gently */
+.rally{background:linear-gradient(160deg,#ffd27a,#ff9d2e);box-shadow:0 10px 30px rgba(var(--glowc),.35);border-radius:22px;animation:luxfloat 5s ease-in-out infinite}
+@keyframes luxfloat{50%{transform:translateY(-4px)}}
+/* Buttons and chips */
+.btn,.abtn.pri,.send,.bub.me,.seg button[aria-pressed="true"],.qchips button.on{background:linear-gradient(135deg,#ffe3a0,#ff9d2e)!important;color:#1a1002!important;box-shadow:0 0 22px rgba(var(--glowc),.45)!important}
+.tabs .thumb,.mode .thumb{background:linear-gradient(135deg,#ffe3a0,#ff9d2e);box-shadow:0 0 22px rgba(var(--glowc),.55)}
+.abtn,.chip,.chips button,.qchips button,.seg button{border-color:rgba(255,200,90,.25)}
+.cnt{background:rgba(var(--glowc),.2);color:var(--gold2);box-shadow:0 0 12px rgba(var(--glowc),.3)}
+.sec{color:var(--gold2);text-shadow:0 0 14px rgba(var(--glowc),.55)}
+.sec::after{background:linear-gradient(90deg,rgba(255,200,90,.6),transparent)}
+/* Dock: floating pill, glowing active tab, glowing + */
+.nav{border-radius:999px;left:14px;right:14px;bottom:calc(14px + var(--safe-b));background:rgba(12,9,5,.9);border-color:rgba(255,200,90,.35);box-shadow:0 14px 40px rgba(0,0,0,.7)}
+.nav .dock-pill{border-radius:999px;background:linear-gradient(135deg,#ffe3a0,#ff9d2e);border:0;box-shadow:0 0 22px rgba(var(--glowc),.6);top:7px;bottom:7px}
+.nav button[aria-current="page"]{color:#1a1002!important;font-weight:700}
+.nav button[aria-current="page"] svg{filter:none}
+.nav button[data-v="add"]:not([aria-current]) svg{color:var(--gold2);filter:drop-shadow(0 0 8px rgba(var(--glowc),.8))}
+/* Charts: bars grow and the best day glows */
+.wk rect[fill="#d4a73f"]{fill:url(#luxbar)}.wk rect{filter:drop-shadow(0 0 6px rgba(var(--glowc),.55))}
+#m-chart path,#k-week path{filter:drop-shadow(0 0 6px rgba(var(--glowc),.7))}
+/* Add tiles, sheets, chat */
+.tile .ic,.fsheet .fh .ic{background:linear-gradient(135deg,#ffe3a0,#ff9d2e);box-shadow:0 0 22px rgba(var(--glowc),.55)}
+.tile:nth-child(odd){animation:tilein .6s var(--spring) both,luxfloat 6s 1s ease-in-out infinite}
+.fsheet{background:linear-gradient(180deg,#140f08,#07060a);border-top-color:rgba(255,200,90,.45)}
+html[data-theme="light"] .fsheet{background:var(--bg)}
+#f-pay .hero-amt input,#f-pay .hero-amt span{font-family:Syne,sans-serif!important;font-weight:800;color:var(--gold2);text-shadow:0 0 22px rgba(var(--glowc),.5)}
+.bub.ai{border-color:rgba(255,200,90,.22)}
+input:focus,textarea:focus,.pick.open{box-shadow:0 0 0 4px rgba(var(--glowc),.2),0 0 26px rgba(var(--glowc),.3)!important}
+.add-hi h2{font-size:25px!important;line-height:1.15}.tile b{font-size:15px}#model-pick{overflow:visible}.composer textarea{resize:none}.fsheet .fh b{font-size:22px}
+@media (prefers-reduced-motion:reduce){.hero{transform:none}.hero .sweep,.rally,.tile{animation:none!important}}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="luxbar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3a0"/><stop offset="1" stop-color="#ff9d2e"/></linearGradient></defs></svg>
+<script>(function(){var h=document.querySelector('.hero');if(h&&!h.querySelector('.sweep')){var s=document.createElement('i');s.className='sweep';s.setAttribute('aria-hidden','true');h.appendChild(s);}var m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content','#07060a');})();</script>
 </body>
 </html>
